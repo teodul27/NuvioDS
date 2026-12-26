@@ -53,6 +53,8 @@ data class StreamItem(
      */
     val usenetSeason: Int? = null,
     val usenetEpisode: Int? = null,
+    /** Actual media duration in seconds when it was probed, otherwise a provider/runtime fallback may be set here. */
+    val duration: Long? = null,
 ) {
     val streamLabel: String
         get() = name?.takeIf { it.isNotBlank() } ?: "Stream"

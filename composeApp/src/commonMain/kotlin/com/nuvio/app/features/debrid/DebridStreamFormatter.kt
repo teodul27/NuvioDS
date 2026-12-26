@@ -104,7 +104,7 @@ class DebridStreamFormatter(
             "stream.indexer" to (raw?.indexer ?: raw?.tracker ?: stream.sourceName),
             "stream.network" to (parsed?.network ?: raw?.network),
             "stream.releaseGroup" to facts.releaseGroup.takeIf { it.isNotBlank() },
-            "stream.duration" to parsed?.duration,
+            "stream.duration" to (stream.duration ?: parsed?.duration),
             "stream.edition" to edition,
             "stream.filename" to (raw?.filename ?: resolve?.filename ?: stream.behaviorHints.filename ?: stream.debridCacheStatus?.cachedName),
             "stream.regexMatched" to matchedBadgeNames,

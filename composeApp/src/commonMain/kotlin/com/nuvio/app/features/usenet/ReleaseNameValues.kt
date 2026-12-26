@@ -67,6 +67,22 @@ internal object ReleaseNameValues {
         return GROUP.find(text)?.groupValues?.get(1)?.takeUnless { text.endsWith("WEB-DL", ignoreCase = true) }
     }
 
+    /** Canonical edition label read from an NZB name for duration fallback text. */
+    fun durationEdition(name: String): String? {
+        val text = name.take(2048)
+        return when {
+            token("ultimate[ ._-]?edition").containsMatchIn(text) -> "Ultimate Edition"
+            bounded("director'?s?[ ._-]?cut|directors?[ ._-]?cut").containsMatchIn(text) -> "Director's Cut"
+            token("extended").containsMatchIn(text) -> "Extended"
+            token("unrated").containsMatchIn(text) -> "Unrated"
+            token("theatrical").containsMatchIn(text) -> "Theatrical"
+            else -> null
+        }
+    }
+
+    fun durationSuffix(name: String): String? =
+        durationEdition(name)?.takeIf { it != "Theatrical" }?.let { "+" }
+
     /** At least two digits: 05, 12, 123. */
     private fun two(number: Int) = number.toString().padStart(2, '0')
 

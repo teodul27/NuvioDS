@@ -612,6 +612,7 @@ internal class BuiltInUsenetService(
             publishedAt = publishedAt.takeIf { it > 0 },
             usenetSeason = searched?.first,
             usenetEpisode = searched?.second,
+            duration = UsenetDurationCache.get(nzbUrl, title),
         )
     }
 

@@ -14,6 +14,27 @@ class UsenetResultValuesTest {
         UsenetResultValues.of(UsenetRelease(title, "https://a.test/nzb/1", size = size, publishedAt = publishedAt, indexerName = "A"),
             episodeSize, failed, formatter::languageEmoji, now)
 
+    @Test fun `edition names and cache durations are exposed to stream formatting`() {
+        UsenetDurationCache.clearForTest()
+        val title = "Movie.2021.Directors.Cut.1080p.BluRay-GRP"
+        assertEquals("Director's Cut", ReleaseNameValues.durationEdition(title))
+        assertEquals("+", ReleaseNameValues.durationSuffix(title))
+
+        UsenetDurationCache.put("https://a.test/nzb/1", title, 9_480L)
+        val cached = values(title)
+        assertEquals(9_480L, cached["stream.duration"])
+        assertEquals(null, cached["stream.durationSuffix"])
+        assertEquals("Director's Cut", cached["stream.edition"])
+        UsenetDurationCache.clearForTest()
+    }
+
+    @Test fun `theatrical and ultimate edition fallback markers are distinct`() {
+        assertEquals("Theatrical", ReleaseNameValues.durationEdition("Movie.2021.Theatrical.Cut.1080p-GRP"))
+        assertEquals(null, ReleaseNameValues.durationSuffix("Movie.2021.Theatrical.Cut.1080p-GRP"))
+        assertEquals("Ultimate Edition", ReleaseNameValues.durationEdition("Movie.2021.Ultimate.Edition.1080p-GRP"))
+        assertEquals("+", ReleaseNameValues.durationSuffix("Movie.2021.Ultimate.Edition.1080p-GRP"))
+    }
+
     @Test fun `a remux includes all debrid tags alongside the title and year`() {
         val v = values("Movie.Name.2021.2160p.UHD.BluRay.REMUX.DV.HDR10.HEVC.TrueHD.7.1.Atmos-FraMeSToR",
             size = 50L shl 30, publishedAt = now - 3 * 86_400_000L)

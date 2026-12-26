@@ -145,7 +145,12 @@ internal actual object UsenetPlatform {
     actual suspend fun prepare(stream: StreamItem, season: Int?, episode: Int?, profileId: Int): StreamItem {
         check(ready) { "Usenet is not initialized" }
         return try {
-            sidecar.resolve(stream, season, episode, profileId)
+            val resolved = sidecar.resolve(stream, season, episode, profileId)
+            val probed = UsenetDurationProbe.probe(resolved.url)
+            if (probed != null) {
+                UsenetDurationCache.put(resolved.nzbUrl, resolved.title, probed)
+            }
+            resolved.copy(duration = probed ?: UsenetDurationCache.get(resolved.nzbUrl, resolved.title))
         } catch (e: CancellationException) {
             throw e
         } catch (e: UsenetPreparationException) {

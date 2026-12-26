@@ -17,15 +17,25 @@ internal object UsenetResultValues {
         now: Long = epochMs(), bitrate: String? = null, tier: String? = null,
         addonName: String = BUILT_IN_USENET_GROUP_NAME): Map<String, Any?> {
         val size = episodeSize ?: release.size
-        return ReleaseNameValues.of(release.title, languageEmoji, packSeasons = release.packSeasons,
-            facts = release.rankingFacts) + linkedMapOf(
+        val probedDuration = UsenetDurationCache.get(release.nzbUrl, release.title)
+        val tmdbDuration = DsRuntimeReader.runtimeSeconds()
+        val duration = probedDuration ?: tmdbDuration
+        val edition = ReleaseNameValues.durationEdition(release.title)
+        val values = ReleaseNameValues.of(release.title, languageEmoji, packSeasons = release.packSeasons,
+            facts = release.rankingFacts).toMutableMap()
+        values.apply {
+            // A probed duration overrides TMDB; TMDB fallback is marked as estimated only by name edition.
+            put("stream.duration", duration)
+            put("stream.durationSuffix", if (probedDuration == null) ReleaseNameValues.durationSuffix(release.title) else null)
+            put("stream.edition", edition)
+        }
+        return values + linkedMapOf(
             "stream.size" to size.takeIf { it > 0 }?.let(::DebridTemplateBytes),
             "stream.folderSize" to release.size.takeIf { episodeSize != null && it > 0 }?.let(::DebridTemplateBytes),
             "stream.indexer" to release.indexerName.takeIf { it.isNotBlank() },
             "stream.age" to release.publishedAt.takeIf { it > 0 }?.let { "${((now - it) / 86_400_000).coerceAtLeast(0)}d" },
             "stream.bitrate" to bitrate,
             "stream.tier" to tier,
-            "stream.duration" to DsRuntimeReader.runtimeSeconds(),
             "stream.type" to "usenet",
             // Any release streams at once unless it already failed for good with these providers.
             "service.cached" to !failed,
