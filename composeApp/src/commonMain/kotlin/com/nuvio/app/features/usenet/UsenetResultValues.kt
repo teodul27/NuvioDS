@@ -25,6 +25,7 @@ internal object UsenetResultValues {
             "stream.age" to release.publishedAt.takeIf { it > 0 }?.let { "${((now - it) / 86_400_000).coerceAtLeast(0)}d" },
             "stream.bitrate" to bitrate,
             "stream.tier" to tier,
+            "stream.duration" to DsRuntimeReader.runtimeSeconds(),
             "stream.type" to "usenet",
             // Any release streams at once unless it already failed for good with these providers.
             "service.cached" to !failed,
