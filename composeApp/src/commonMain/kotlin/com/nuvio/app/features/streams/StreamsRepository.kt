@@ -4,8 +4,9 @@ import co.touchlab.kermit.Logger
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
-import com.nuvio.app.features.debrid.DirectDebridStreamPreparer
+import com.nuvio.app.features.debrid.DebridStreamFormatter
 import com.nuvio.app.features.debrid.DebridSettingsRepository
+import com.nuvio.app.features.debrid.DirectDebridStreamPreparer
 import com.nuvio.app.features.debrid.DebridStreamPresentation
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.player.PlayerSettingsRepository
@@ -13,7 +14,9 @@ import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.plugins.PluginsUiState
 import com.nuvio.app.features.servers.ServerStreams
+import com.nuvio.app.features.usenet.BUILT_IN_USENET_GROUP_ID
 import com.nuvio.app.features.usenet.BuiltInUsenetOrder
+import com.nuvio.app.features.usenet.DsRuntimeReader
 import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.usenet.UsenetRepository
 import com.nuvio.app.features.usenet.UsenetStreamSource
@@ -25,7 +28,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -38,6 +40,7 @@ object StreamsRepository {
     private var activeJob: Job? = null
     private var activeRequestKey: String? = null
     private var deferredBadges: DeferredStreamBadges? = null
+    private val streamFormatter = DebridStreamFormatter()
 
     init {
         // A release that just failed for good, or played, is relabelled and moved in the list on screen.
@@ -46,6 +49,39 @@ object StreamsRepository {
                 _uiState.update { current ->
                     val groups = UsenetPlayback.arrangeOutcomes(current.groups)
                     if (groups === current.groups) current else current.copy(groups = groups)
+                }
+            }
+        }
+        scope.launch {
+            DsRuntimeReader.durationChanges.collect { revision ->
+                if (revision == 0) return@collect
+                val settings = DebridSettingsRepository.snapshot()
+                _uiState.update { current ->
+                    var changed = false
+                    val groups = current.groups.map groupLoop@{ group ->
+                        if (group.addonId != BUILT_IN_USENET_GROUP_ID) return@groupLoop group
+                        var groupChanged = false
+                        val streams = group.streams.map streamLoop@{ stream ->
+                            val values = stream.usenetFormatterValues ?: return@streamLoop stream
+                            val duration = DsRuntimeReader.fileDurationSeconds(stream.title) ?: return@streamLoop stream
+                            if (values["stream.duration"] == duration &&
+                                values["stream.durationIsFallback"] == false
+                            ) return@streamLoop stream
+                            val updatedValues = values + mapOf(
+                                "stream.duration" to duration,
+                                "stream.durationIsFallback" to false,
+                            )
+                            val (name, description) = streamFormatter.render(settings, updatedValues)
+                            groupChanged = true
+                            stream.copy(
+                                name = name.ifBlank { stream.name },
+                                description = description.ifBlank { stream.description },
+                                usenetFormatterValues = updatedValues,
+                            )
+                        }
+                        if (!groupChanged) group else group.copy(streams = streams).also { changed = true }
+                    }
+                    if (changed) current.copy(groups = groups) else current
                 }
             }
         }

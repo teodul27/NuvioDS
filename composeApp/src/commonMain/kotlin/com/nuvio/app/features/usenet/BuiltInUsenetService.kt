@@ -582,10 +582,11 @@ internal class BuiltInUsenetService(
             .joinToString(" • ")
         // With the stream formatter on, its templates name and describe the result; either keeps the
         // usual text when its template renders nothing.
-        val formatted = templates?.let {
-            formatter.render(it, UsenetResultValues.of(this, episodeShare, failed, formatter::languageEmoji,
-                bitrate = bitrate, tier = tier, addonName = groupName))
+        val formatterValues = templates?.let {
+            UsenetResultValues.of(this, episodeShare, failed, formatter::languageEmoji,
+                bitrate = bitrate, tier = tier, addonName = groupName)
         }
+        val formatted = templates?.let { formatter.render(it, requireNotNull(formatterValues)) }
         return StreamItem(
             name = formatted?.first?.ifBlank { null } ?: name,
             title = title,
@@ -612,6 +613,7 @@ internal class BuiltInUsenetService(
             publishedAt = publishedAt.takeIf { it > 0 },
             usenetSeason = searched?.first,
             usenetEpisode = searched?.second,
+            usenetFormatterValues = formatterValues,
         )
     }
 

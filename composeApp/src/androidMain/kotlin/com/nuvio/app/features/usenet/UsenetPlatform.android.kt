@@ -6,13 +6,16 @@ import com.nuvio.app.features.streams.AddonStreamGroup
 import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
 import com.nuvio.app.features.streams.StreamItem
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.usenet_indexer_search_failed
@@ -26,6 +29,7 @@ import org.jetbrains.compose.resources.getString
 /** Android runs the engine as a child process, launched from the APK's native library directory. */
 internal actual object UsenetPlatform {
     private lateinit var appContext: Context
+    private val durationProbeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sourceStorage by lazy { UsenetSourceStorage(appContext) }
     private val engineStorage by lazy { UsenetEngineSettingsStorage(appContext) }
     private val indexerStateStorage by lazy { SharedPreferencesNewznabStateStorage(appContext) }
@@ -144,7 +148,7 @@ internal actual object UsenetPlatform {
 
     actual suspend fun prepare(stream: StreamItem, season: Int?, episode: Int?, profileId: Int): StreamItem {
         check(ready) { "Usenet is not initialized" }
-        return try {
+        val prepared = try {
             sidecar.resolve(stream, season, episode, profileId)
         } catch (e: CancellationException) {
             throw e
@@ -158,6 +162,15 @@ internal actual object UsenetPlatform {
         } catch (e: Exception) {
             throw UsenetPlaybackException(e.message ?: e::class.simpleName.orEmpty())
         }
+        val url = prepared.playableDirectUrl
+        if (url != null && stream.addonId == BUILT_IN_USENET_GROUP_ID) {
+            durationProbeScope.launch {
+                UsenetVideoDurationProbe.probe(url)?.let { duration ->
+                    DsRuntimeReader.rememberDuration(stream.title, duration)
+                }
+            }
+        }
+        return prepared
     }
 
     actual fun release(url: String?) {

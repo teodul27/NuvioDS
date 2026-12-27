@@ -70,6 +70,30 @@ class UsenetResultValuesTest {
             .toString().split(" "))
     }
 
+    @Test fun `edition labels include every duration fallback variant`() {
+        val cases = listOf(
+            "Movie.2020.Extended.1080p-GRP" to "Extended",
+            "Movie.2020.Directors.Cut.1080p-GRP" to "Director's Cut",
+            "Movie.2020.Unrated.1080p-GRP" to "Unrated",
+            "Movie.2020.Ultimate.Edition.1080p-GRP" to "Ultimate Edition",
+            "Movie.2020.Theatrical.1080p-GRP" to "Theatrical",
+        )
+        cases.forEach { (title, edition) ->
+            assertEquals(edition, values(title)["stream.edition"], title)
+            assertEquals(edition, values(title)["stream.durationEdition"], title)
+            assertEquals(edition != "Theatrical", values(title)["stream.durationLongerEdition"], title)
+        }
+        assertEquals("Director's Cut", ReleaseNameValues.durationEdition("Movie.2020.Directors.Cut.1080p-GRP"))
+    }
+
+    @Test fun `a probed file duration takes precedence over metadata runtime`() {
+        val title = "A.Unique.Extended.Probe.Test.1080p-GRP"
+        DsRuntimeReader.rememberDuration(title, 9_480)
+        val v = values(title)
+        assertEquals(9_480L, v["stream.duration"])
+        assertEquals(false, v["stream.durationIsFallback"])
+    }
+
     @Test fun `a season pack gives its seasons and an episode's share as its size`() {
         val v = values("Show.S01.2160p.WEB-DL.DV.HDR.DDP5.1.H.265-GRP", size = 40L shl 30, episodeSize = 4L shl 30)
         assertEquals(1, v["stream.season"])

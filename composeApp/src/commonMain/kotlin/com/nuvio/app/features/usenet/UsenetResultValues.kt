@@ -17,15 +17,23 @@ internal object UsenetResultValues {
         now: Long = epochMs(), bitrate: String? = null, tier: String? = null,
         addonName: String = BUILT_IN_USENET_GROUP_NAME): Map<String, Any?> {
         val size = episodeSize ?: release.size
-        return ReleaseNameValues.of(release.title, languageEmoji, packSeasons = release.packSeasons,
-            facts = release.rankingFacts) + linkedMapOf(
+        val fileDuration = DsRuntimeReader.fileDurationSeconds(release.title)
+        val metadataDuration = if (fileDuration == null) DsRuntimeReader.runtimeSeconds() else null
+        val values = ReleaseNameValues.of(release.title, languageEmoji, packSeasons = release.packSeasons,
+            facts = release.rankingFacts)
+        val durationEdition = ReleaseNameValues.durationEdition(release.title)
+        val longerEdition = durationEdition != null && durationEdition != "Theatrical"
+        return values + linkedMapOf(
             "stream.size" to size.takeIf { it > 0 }?.let(::DebridTemplateBytes),
             "stream.folderSize" to release.size.takeIf { episodeSize != null && it > 0 }?.let(::DebridTemplateBytes),
             "stream.indexer" to release.indexerName.takeIf { it.isNotBlank() },
             "stream.age" to release.publishedAt.takeIf { it > 0 }?.let { "${((now - it) / 86_400_000).coerceAtLeast(0)}d" },
             "stream.bitrate" to bitrate,
             "stream.tier" to tier,
-            "stream.duration" to DsRuntimeReader.runtimeSeconds(),
+            "stream.duration" to (fileDuration ?: metadataDuration),
+            "stream.durationIsFallback" to (fileDuration == null && metadataDuration != null),
+            "stream.durationLongerEdition" to longerEdition,
+            "stream.durationEdition" to durationEdition,
             "stream.type" to "usenet",
             // Any release streams at once unless it already failed for good with these providers.
             "service.cached" to !failed,
