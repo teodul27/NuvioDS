@@ -582,16 +582,20 @@ internal class BuiltInUsenetService(
             .joinToString(" • ")
         // With the stream formatter on, its templates name and describe the result; either keeps the
         // usual text when its template renders nothing.
-        val formatterValues = templates?.let {
-            UsenetResultValues.of(this, episodeShare, failed, formatter::languageEmoji,
-                bitrate = bitrate, tier = tier, addonName = groupName)
-        }
-        val formatted = templates?.let { formatter.render(it, requireNotNull(formatterValues)) }
+        val baseDescription = listOfNotNull(title.takeIf { config.showReleaseNames }, details.ifEmpty { null }).joinToString("\n")
+        val formatterValues = UsenetResultValues.of(this, episodeShare, failed, formatter::languageEmoji,
+            bitrate = bitrate, tier = tier, addonName = groupName,
+            fallbackRuntimeSeconds = runtimeMinutes?.toLong()?.times(60)) + mapOf(
+            "usenet.formatterEnabled" to (templates != null),
+            "usenet.baseDescription" to baseDescription,
+        )
+        val durationLabel = UsenetResultValues.durationLabel(formatterValues)
+        val formatted = templates?.let { formatter.render(it, formatterValues) }
         return StreamItem(
             name = formatted?.first?.ifBlank { null } ?: name,
             title = title,
             description = formatted?.second?.ifBlank { null }
-                ?: listOfNotNull(title.takeIf { config.showReleaseNames }, details.ifEmpty { null }).joinToString("\n"),
+                ?: withDuration(baseDescription, durationLabel),
             sourceName = groupName,
             addonName = groupName,
             addonId = groupId,
@@ -616,6 +620,9 @@ internal class BuiltInUsenetService(
             usenetFormatterValues = formatterValues,
         )
     }
+
+    private fun withDuration(description: String, durationLabel: String?): String =
+        if (durationLabel == null) description else listOf(description, durationLabel).filter { it.isNotBlank() }.joinToString("\n")
 
     /**
      * [videoId] on IMDb when it is an anime catalog's id, from the first that says:

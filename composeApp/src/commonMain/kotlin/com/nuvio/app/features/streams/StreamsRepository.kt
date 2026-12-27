@@ -73,7 +73,18 @@ object StreamsRepository {
                                 "stream.duration" to duration,
                                 "stream.durationIsFallback" to false,
                             )
-                            val (name, description) = streamFormatter.render(settings, updatedValues)
+                            val (name, formattedDescription) = if (values["usenet.formatterEnabled"] == true) {
+                                streamFormatter.render(settings, updatedValues)
+                            } else {
+                                stream.name.orEmpty() to ""
+                            }
+                            val description = if (values["usenet.formatterEnabled"] == true) {
+                                formattedDescription
+                            } else {
+                                val base = values["usenet.baseDescription"] as? String ?: stream.description.orEmpty()
+                                val durationLabel = com.nuvio.app.features.usenet.UsenetResultValues.durationLabel(updatedValues)
+                                listOf(base, durationLabel).filter { !it.isNullOrBlank() }.joinToString("\n")
+                            }
                             groupChanged = true
                             stream.copy(
                                 name = name.ifBlank { stream.name },
@@ -220,7 +231,6 @@ object StreamsRepository {
         }
 
         val isNativeServerRequest = ServerStreams.isNativeRequest(videoId)
-        com.nuvio.app.features.usenet.DsRuntimeReader.note(videoId, season, episode)
         val serverSources = ServerStreams.sources(type, videoId, season, episode, forceRefresh, debridSettings)
         val preferredGroupIds = serverSources.filter { it.preferred }.mapTo(mutableSetOf()) { it.addonId }
         val installedAddons = if (isNativeServerRequest) emptyList() else AddonRepository.uiState.value.addons.enabledAddons()

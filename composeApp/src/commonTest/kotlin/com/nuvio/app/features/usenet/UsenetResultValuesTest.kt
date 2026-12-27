@@ -94,6 +94,20 @@ class UsenetResultValuesTest {
         assertEquals(false, v["stream.durationIsFallback"])
     }
 
+    @Test fun `search runtime is available without formatter and marks longer editions`() {
+        val release = UsenetRelease("A.Unique.Extended.Runtime.Test.1080p-GRP", "https://a.test/nzb/1")
+        val v = UsenetResultValues.of(release, null, false, formatter::languageEmoji, fallbackRuntimeSeconds = 8_100)
+        assertEquals(8_100L, v["stream.duration"])
+        assertEquals("⏱️ 2h 15m+ (Extended)", UsenetResultValues.durationLabel(v))
+    }
+
+    @Test fun `probed duration display is not marked as a TMDB estimate`() {
+        val title = "A.Unique.Directors.Cut.Probe.Test.1080p-GRP"
+        DsRuntimeReader.rememberDuration(title, 9_480)
+        val v = values(title)
+        assertEquals("⏱️ 2h 38m (Director's Cut)", UsenetResultValues.durationLabel(v))
+    }
+
     @Test fun `a season pack gives its seasons and an episode's share as its size`() {
         val v = values("Show.S01.2160p.WEB-DL.DV.HDR.DDP5.1.H.265-GRP", size = 40L shl 30, episodeSize = 4L shl 30)
         assertEquals(1, v["stream.season"])

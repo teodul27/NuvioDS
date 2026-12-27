@@ -15,10 +15,11 @@ internal object UsenetResultValues {
      */
     fun of(release: UsenetRelease, episodeSize: Long?, failed: Boolean, languageEmoji: (String) -> String,
         now: Long = epochMs(), bitrate: String? = null, tier: String? = null,
-        addonName: String = BUILT_IN_USENET_GROUP_NAME): Map<String, Any?> {
+        addonName: String = BUILT_IN_USENET_GROUP_NAME,
+        fallbackRuntimeSeconds: Long? = null): Map<String, Any?> {
         val size = episodeSize ?: release.size
         val fileDuration = DsRuntimeReader.fileDurationSeconds(release.title)
-        val metadataDuration = if (fileDuration == null) DsRuntimeReader.runtimeSeconds() else null
+        val metadataDuration = fallbackRuntimeSeconds?.takeIf { it > 0 }
         val values = ReleaseNameValues.of(release.title, languageEmoji, packSeasons = release.packSeasons,
             facts = release.rankingFacts)
         val durationEdition = ReleaseNameValues.durationEdition(release.title)
@@ -41,6 +42,26 @@ internal object UsenetResultValues {
             "service.name" to SERVICE_NAME,
             "addon.name" to addonName,
         )
+    }
+
+    fun durationLabel(values: Map<String, Any?>): String? {
+        val duration = (values["stream.duration"] as? Number)?.toLong()?.takeIf { it > 0 } ?: return null
+        val hours = duration / 3600
+        val minutes = duration % 3600 / 60
+        val remainingSeconds = duration % 60
+        val formatted = when {
+            hours > 0 -> "${hours}h ${minutes}m"
+            minutes > 0 -> "${minutes}m ${remainingSeconds}s"
+            else -> "${remainingSeconds}s"
+        }
+        val edition = values["stream.durationEdition"] as? String
+        val isFallback = values["stream.durationIsFallback"] == true
+        val longerEdition = values["stream.durationLongerEdition"] == true
+        return when {
+            isFallback && longerEdition -> "⏱️ $formatted+ ($edition)"
+            edition != null -> "⏱️ $formatted ($edition)"
+            else -> "⏱️ $formatted"
+        }
     }
 
     private const val SERVICE_NAME = "Usenet"
