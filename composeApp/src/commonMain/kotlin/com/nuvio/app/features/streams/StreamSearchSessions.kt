@@ -264,7 +264,11 @@ private fun CoroutineScope.launchStreamSearchTasks(
                     AddonStreamGroup(addon.addonName, addon.addonId, emptyList(), isLoading = false, error = error.message)
                 },
             )
-            onCompletion(StreamLoadCompletion.Addon(group.withDebridAvailability()))
+            onCompletion(StreamLoadCompletion.Addon(group))
+            val checkedGroup = group.withDebridAvailability()
+            if (checkedGroup != group) {
+                onCompletion(StreamLoadCompletion.Addon(checkedGroup))
+            }
         }
     }
 
