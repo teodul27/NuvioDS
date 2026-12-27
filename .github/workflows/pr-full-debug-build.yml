@@ -34,12 +34,29 @@ jobs:
       - name: Prepare runtime properties
         env:
           LOCAL_PROPERTIES_BASE64: ${{ secrets.NUVIO_LOCAL_PROPERTIES_BASE64 }}
+          SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
         run: |
+          touch local.properties
           if [ -n "$LOCAL_PROPERTIES_BASE64" ]; then
-            printf '%s' "$LOCAL_PROPERTIES_BASE64" | base64 --decode > local.properties
-            sed -i -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE)[[:space:]]*=/d' local.properties
-          else
-            touch local.properties
+            printf '%s' "$LOCAL_PROPERTIES_BASE64" | base64 --decode >> local.properties
+          fi
+          sed -i -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE)[[:space:]]*=/d' local.properties
+
+          if ! grep -qE '^NUVIO_SUPABASE_URL=.+' local.properties; then
+            if [ -z "$SUPABASE_URL" ]; then
+              echo "::error::Missing NUVIO_SUPABASE_URL. Configure it as a repository secret or in NUVIO_LOCAL_PROPERTIES_BASE64."
+              exit 1
+            fi
+            printf 'NUVIO_SUPABASE_URL=%s\n' "$SUPABASE_URL" >> local.properties
+          fi
+
+          if ! grep -qE '^NUVIO_SUPABASE_ANON_KEY=.+' local.properties; then
+            if [ -z "$SUPABASE_ANON_KEY" ]; then
+              echo "::error::Missing NUVIO_SUPABASE_ANON_KEY. Configure it as a repository secret or in NUVIO_LOCAL_PROPERTIES_BASE64."
+              exit 1
+            fi
+            printf 'NUVIO_SUPABASE_ANON_KEY=%s\n' "$SUPABASE_ANON_KEY" >> local.properties
           fi
 
       - name: Build fullDebug APK
