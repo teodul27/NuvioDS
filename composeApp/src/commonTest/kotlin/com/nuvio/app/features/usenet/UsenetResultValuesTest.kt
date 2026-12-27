@@ -99,6 +99,23 @@ class UsenetResultValuesTest {
         val v = UsenetResultValues.of(release, null, false, formatter::languageEmoji, fallbackRuntimeSeconds = 8_100)
         assertEquals(8_100L, v["stream.duration"])
         assertEquals("⏱️ 2h 15m+ (Extended)", UsenetResultValues.durationLabel(v))
+        assertEquals(
+            "⏱️ 2h 15m+ (Extended)",
+            UsenetResultValues.ensureLongerEditionLabel("⏱️ 2h 15m", v),
+        )
+    }
+
+    @Test fun `configured formatter gets edition warning even without edition template conditions`() {
+        val release = UsenetRelease("A.Unique.Extended.Formatter.Test.1080p-GRP", "https://a.test/nzb/1")
+        val v = UsenetResultValues.of(release, null, false, formatter::languageEmoji, fallbackRuntimeSeconds = 8_100)
+        val (_, description) = formatter.render(
+            DebridSettings(streamDescriptionTemplate = "⏱️ {stream.duration::time}"),
+            v,
+        )
+        assertEquals(
+            "⏱️ 2h 15m+ (Extended)",
+            UsenetResultValues.ensureLongerEditionLabel(description, v),
+        )
     }
 
     @Test fun `probed duration display is not marked as a TMDB estimate`() {

@@ -85,10 +85,12 @@ object StreamsRepository {
                                 val durationLabel = com.nuvio.app.features.usenet.UsenetResultValues.durationLabel(updatedValues)
                                 listOf(base, durationLabel).filter { !it.isNullOrBlank() }.joinToString("\n")
                             }
+                            val releaseDescription =
+                                com.nuvio.app.features.usenet.UsenetResultValues.ensureLongerEditionLabel(description, updatedValues)
                             groupChanged = true
                             stream.copy(
                                 name = name.ifBlank { stream.name },
-                                description = description.ifBlank { stream.description },
+                                description = releaseDescription.ifBlank { stream.description },
                                 usenetFormatterValues = updatedValues,
                             )
                         }

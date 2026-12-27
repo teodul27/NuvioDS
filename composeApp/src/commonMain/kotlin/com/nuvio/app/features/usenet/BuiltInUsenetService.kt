@@ -594,8 +594,10 @@ internal class BuiltInUsenetService(
         return StreamItem(
             name = formatted?.first?.ifBlank { null } ?: name,
             title = title,
-            description = formatted?.second?.ifBlank { null }
-                ?: withDuration(baseDescription, durationLabel),
+            description = UsenetResultValues.ensureLongerEditionLabel(
+                formatted?.second?.ifBlank { null } ?: withDuration(baseDescription, durationLabel),
+                formatterValues,
+            ),
             sourceName = groupName,
             addonName = groupName,
             addonId = groupId,

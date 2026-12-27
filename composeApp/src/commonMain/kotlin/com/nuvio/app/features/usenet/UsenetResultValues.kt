@@ -46,14 +46,7 @@ internal object UsenetResultValues {
 
     fun durationLabel(values: Map<String, Any?>): String? {
         val duration = (values["stream.duration"] as? Number)?.toLong()?.takeIf { it > 0 } ?: return null
-        val hours = duration / 3600
-        val minutes = duration % 3600 / 60
-        val remainingSeconds = duration % 60
-        val formatted = when {
-            hours > 0 -> "${hours}h ${minutes}m"
-            minutes > 0 -> "${minutes}m ${remainingSeconds}s"
-            else -> "${remainingSeconds}s"
-        }
+        val formatted = formatDuration(duration)
         val edition = values["stream.durationEdition"] as? String
         val isFallback = values["stream.durationIsFallback"] == true
         val longerEdition = values["stream.durationLongerEdition"] == true
@@ -61,6 +54,33 @@ internal object UsenetResultValues {
             isFallback && longerEdition -> "⏱️ $formatted+ ($edition)"
             edition != null -> "⏱️ $formatted ($edition)"
             else -> "⏱️ $formatted"
+        }
+    }
+
+    fun ensureLongerEditionLabel(description: String, values: Map<String, Any?>): String {
+        if (values["stream.durationIsFallback"] != true ||
+            values["stream.durationLongerEdition"] != true
+        ) return description
+        val label = durationLabel(values) ?: return description
+        val edition = values["stream.durationEdition"] as? String
+        if (label in description || (edition != null && "($edition)" in description)) return description
+        val duration = (values["stream.duration"] as? Number)?.toLong() ?: return description
+        val ordinaryLabel = "⏱️ ${formatDuration(duration)}"
+        return if (ordinaryLabel in description) {
+            description.replace(ordinaryLabel, label)
+        } else {
+            listOf(description, label).filter { it.isNotBlank() }.joinToString("\n")
+        }
+    }
+
+    private fun formatDuration(duration: Long): String {
+        val hours = duration / 3600
+        val minutes = duration % 3600 / 60
+        val remainingSeconds = duration % 60
+        return when {
+            hours > 0 -> "${hours}h ${minutes}m"
+            minutes > 0 -> "${minutes}m ${remainingSeconds}s"
+            else -> "${remainingSeconds}s"
         }
     }
 
