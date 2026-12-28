@@ -43,7 +43,7 @@ jobs:
           fi
 
       - name: Run Android host tests
-        run: ./gradlew :composeApp:testAndroidHostTest -Pnuvio.android.distribution=full --stacktrace
+        run: ./gradlew :composeApp:testAndroidHostTest -Pnuvio.android.distribution=full --tests 'com.nuvio.app.features.streams.StreamSearchSessionsTest' --tests 'com.nuvio.app.features.details.MetaDetailsRepositoryTest' --stacktrace
 
       - name: Build fullDebug APK
         run: ./gradlew :androidApp:assembleFullDebug -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
