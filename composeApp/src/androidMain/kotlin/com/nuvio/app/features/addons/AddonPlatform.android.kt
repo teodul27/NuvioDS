@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import nuvio.composeapp.generated.resources.Res
@@ -18,6 +19,9 @@ import nuvio.composeapp.generated.resources.network_empty_response_body
 import nuvio.composeapp.generated.resources.network_request_failed_http
 import org.jetbrains.compose.resources.getString
 import okhttp3.Cache
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Response
 import okhttp3.ResponseBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -206,7 +210,7 @@ private suspend fun executeTextRequest(
     url: String,
     headers: Map<String, String> = emptyMap(),
     body: String = "",
-): String = withContext(Dispatchers.IO) {
+): String {
     val normalizedMethod = method.uppercase()
     val sanitizedHeaders = headers.withoutAcceptEncoding()
     val builder = Request.Builder().url(url)
@@ -224,15 +228,44 @@ private suspend fun executeTextRequest(
         builder.method(normalizedMethod, null)
     }.build()
 
-    AddonHttpClientProvider.get().newCall(request).execute().use { response ->
-        val payload = readResponseBody(response.body)
-        if (!response.isSuccessful) {
-            error(runBlocking { getString(Res.string.network_request_failed_http, response.code) })
-        }
-        if (payload.isBlank()) {
-            throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
-        }
-        payload
+    val call = AddonHttpClientProvider.get().newCall(request)
+    return suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, error: IOException) {
+                if (continuation.isActive) {
+                    continuation.resumeWith(Result.failure(error))
+                }
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                response.use {
+                    val payload = readResponseBody(response.body)
+                    if (!continuation.isActive) return
+                    if (!response.isSuccessful) {
+                        continuation.resumeWith(
+                            Result.failure(
+                                IllegalStateException(
+                                    runBlocking { getString(Res.string.network_request_failed_http, response.code) }
+                                )
+                            )
+                        )
+                        return
+                    }
+                    if (payload.isBlank()) {
+                        continuation.resumeWith(
+                            Result.failure(
+                                IllegalStateException(
+                                    runBlocking { getString(Res.string.network_empty_response_body) }
+                                )
+                            )
+                        )
+                        return
+                    }
+                    continuation.resumeWith(Result.success(payload))
+                }
+            }
+        })
     }
 }
 

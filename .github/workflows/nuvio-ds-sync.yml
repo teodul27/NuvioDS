@@ -109,7 +109,6 @@ jobs:
 
       # ── DS template: original (bez markera i bez RT-NONE) ──
       - name: Re-apply DS custom template
-        if: steps.strategy.outputs.sync == 'true'
         run: |
           python3 <<'PYEOF'
           import re, pathlib, sys
@@ -195,7 +194,6 @@ jobs:
 
       # ── applicationId + app label ───────────────────────────────
       - name: Patch fork applicationId + app label
-        if: steps.strategy.outputs.sync == 'true'
         run: |
           python3 <<'PYEOF'
           import pathlib, re
@@ -241,7 +239,6 @@ jobs:
       # formatiranja rezultata. Nema init bloka, petlje ni pozadinskog
       # osvežavanja — ništa ne može da blokira učitavanje addon-a.
       - name: Apply DS patches (selected level)
-        if: steps.strategy.outputs.sync == 'true'
         run: |
           python3 <<'PYEOF'
           import os, pathlib, re
