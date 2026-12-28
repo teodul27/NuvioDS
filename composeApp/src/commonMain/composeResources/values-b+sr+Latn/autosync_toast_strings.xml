@@ -30,7 +30,7 @@
     <string name="subtitle_sync_cancel">Otkaži sinhronizaciju</string>
     <string name="subtitle_sync_cancelled">Sinhronizacija titla je otkazana.</string>
     <string name="subtitle_sync_confidence">Pouzdanost: %1$s%%</string>
-    <string name="subtitle_sync_offset">Pomeraј: %1$s</string>
+    <string name="subtitle_sync_offset">Pomeraj: %1$s</string>
     <string name="subtitle_sync_no_match">Pouzdano poklapanje nije pronađeno.</string>
     <string name="subtitle_sync_retry">Pokušaj ponovo</string>
     <string name="subtitle_sync_details">Detalji sinhronizacije</string>

@@ -3,6 +3,7 @@ package com.nuvio.app.features.usenet
 import com.nuvio.app.features.debrid.DebridSettings
 import com.nuvio.app.features.debrid.DebridStreamFormatter
 import kotlin.test.assertEquals
+import kotlin.test.assertContains
 import kotlin.test.assertNull
 import kotlin.test.Test
 
@@ -143,14 +144,13 @@ class UsenetResultValuesTest {
         assertEquals(listOf("DV"), v["stream.visualTags"])
     }
 
-    @Test fun `the default name shows a release with its service alone`() {
+    @Test fun `the default templates show a release with its source and details`() {
         val title = "Movie.Name.2021.2160p.UHD.BluRay.REMUX.DV.HDR10.HEVC.TrueHD.7.1.Atmos-FraMeSToR"
         val (name, description) = formatter.render(DebridSettings(), values(title, size = 50L shl 30))
-        // "Instant" belongs to a debrid cache.
-        assertEquals("2160p Usenet", name)
-        // The default description is blank, so the result keeps its usual details.
-        assertEquals("", description)
-        assertEquals("Usenet", formatter.render(DebridSettings(), values("Movie.2020-GRP"))
+        assertEquals("🔥4K UHD ⚡ 🔍Built-in Usenet 💾 50 GB", name)
+        assertContains(description, "🎬 Movie Name (2021)")
+        assertContains(description, "🗄️ Usenet")
+        assertEquals("❓Unknown ⚡ 🔍Built-in Usenet", formatter.render(DebridSettings(), values("Movie.2020-GRP"))
             .first)
     }
 }

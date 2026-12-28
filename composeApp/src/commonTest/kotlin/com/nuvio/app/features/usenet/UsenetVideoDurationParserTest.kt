@@ -11,9 +11,22 @@ class UsenetVideoDurationParserTest {
             0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte(), 0x80.toByte(),
             0x18, 0x53, 0x80.toByte(), 0x67, 0x97.toByte(),
             0x15, 0x49, 0xA9.toByte(), 0x66, 0x92.toByte(),
-            0x2A, 0xD7.toByte(), 0xB1.toByte(), 0x83.toByte(), 0x0F, 0x42, 0x40,
+            0x2A, 0xD7.toByte(), 0xB1.toByte(), 0x83.toByte(), 0x1E, 0x84.toByte(), 0x80.toByte(), // 2,000,000 ns/tick
             0x44, 0x89.toByte(), 0x88.toByte(),
-        ) + 123.5.toBits().toBigEndian()
+        ) + 61_750.0.toBits().toBigEndian() // 123.5 seconds
+
+        assertEquals(124L, UsenetVideoDurationParser.parse(bytes))
+        assertNull(UsenetVideoDurationParser.parse(bytes.dropLast(8).toByteArray() + 123.5.toBits().toBigEndian()))
+    }
+
+    @Test
+    fun `uses the default Matroska timestamp scale`() {
+        val bytes = byteArrayOf(
+            0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte(), 0x80.toByte(),
+            0x18, 0x53, 0x80.toByte(), 0x67, 0x90.toByte(),
+            0x15, 0x49, 0xA9.toByte(), 0x66, 0x8B.toByte(),
+            0x44, 0x89.toByte(), 0x88.toByte(),
+        ) + 123_500.0.toBits().toBigEndian()
 
         assertEquals(124L, UsenetVideoDurationParser.parse(bytes))
     }
@@ -26,10 +39,13 @@ class UsenetVideoDurationParserTest {
             0, 0, 0, 0, // creation time
             0, 0, 0, 0, // modification time
             0, 0, 0x03, 0xE8.toByte(), // timescale
-            0, 0x90.toByte(), 0x72, 0x00, // 9,478,656 ticks
-        )
+            0, 0x90.toByte(), 0xA2.toByte(), 0x00, // 9,478,656 ticks
+        ) + ByteArray(80)
+        box[3] = box.size.toByte()
 
         assertEquals(9_479L, UsenetVideoDurationParser.parse(box))
+        box[26] = 0x72 // 0x907200 = 9,466,368 ticks, as in the original fixture
+        assertEquals(9_466L, UsenetVideoDurationParser.parse(box))
     }
 
     @Test

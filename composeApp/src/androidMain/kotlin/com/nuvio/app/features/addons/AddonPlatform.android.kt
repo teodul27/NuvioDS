@@ -239,30 +239,26 @@ private suspend fun executeTextRequest(
             }
 
             override fun onResponse(call: Call, response: Response) {
-                response.use {
-                    val payload = readResponseBody(response.body)
-                    if (!continuation.isActive) return
-                    if (!response.isSuccessful) {
-                        continuation.resumeWith(
-                            Result.failure(
-                                IllegalStateException(
-                                    runBlocking { getString(Res.string.network_request_failed_http, response.code) }
-                                )
+                val result = try {
+                    Result.success(response.use {
+                        val payload = readResponseBody(response.body)
+                        if (!response.isSuccessful) {
+                            throw IllegalStateException(
+                                runBlocking { getString(Res.string.network_request_failed_http, response.code) }
                             )
-                        )
-                        return
-                    }
-                    if (payload.isBlank()) {
-                        continuation.resumeWith(
-                            Result.failure(
-                                IllegalStateException(
-                                    runBlocking { getString(Res.string.network_empty_response_body) }
-                                )
+                        }
+                        if (payload.isBlank()) {
+                            throw IllegalStateException(
+                                runBlocking { getString(Res.string.network_empty_response_body) }
                             )
-                        )
-                        return
-                    }
-                    continuation.resumeWith(Result.success(payload))
+                        }
+                        payload
+                    })
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+                if (continuation.isActive) {
+                    continuation.resumeWith(result)
                 }
             }
         })

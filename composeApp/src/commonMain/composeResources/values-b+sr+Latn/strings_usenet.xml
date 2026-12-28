@@ -74,7 +74,7 @@
     <string name="usenet_fetch_default">Koristi zajedničko podešavanje</string>
     <string name="usenet_fetch_unlimited">Neograničeno</string>
     <string name="usenet_provider_test">Testiraj provajdera</string>
-    <string name="usenet_provider_test_running">Povezivanje saa provajderom…</string>
+    <string name="usenet_provider_test_running">Povezivanje sa provajderom…</string>
     <string name="usenet_provider_test_success">Povezivanje i prijava su uspeli.</string>
     <string name="usenet_provider_test_connected">Povezivanje je uspelo. Prijava nije bila potrebna.</string>
     <string name="usenet_provider_test_unreachable">Povezivanje nije uspelo. Proverite adresu, port i TLS podešavanje.</string>
@@ -125,7 +125,7 @@
     <string name="usenet_provider_tune_apply">Primeni</string>
     <string name="usenet_provider_tune_again">Pokreni ponovo</string>
     <string name="usenet_provider_tune_close">Zatvori</string>
-    <string name="usenet_provider_tune_preparing">Povezivanje saa provajderom…</string>
+    <string name="usenet_provider_tune_preparing">Povezivanje sa provajderom…</string>
     <string name="usenet_provider_tune_limit_running">Provera ograničenja veza: %1$d je prihvaćeno…</string>
     <string name="usenet_provider_tune_port_running">Merimo port %1$d sa %2$d veza…</string>
     <string name="usenet_provider_tune_connections_running">Merimo %1$d veza…</string>
@@ -237,6 +237,11 @@
     <string name="usenet_stats_first_byte">Prvi bajt</string>
     <string name="usenet_stats_sessions">Sesije</string>
     <string name="usenet_stats_sessions_failed">%1$d (%2$d nije otvoreno)</string>
+    <plurals name="usenet_stats_releases_average">
+        <item quantity="one">%1$s · %2$d izdanje u proseku</item>
+        <item quantity="few">%1$s · %2$d izdanja u proseku</item>
+        <item quantity="other">%1$s · %2$d izdanja u proseku</item>
+    </plurals>
     <string name="usenet_sort_priority">Prioritet sortiranja</string>
     <string name="usenet_sort_priority_hint">Izaberite po čemu prvo sortirati izdanja.</string>
     <string name="usenet_sort_criteria">Izaberi kriterijume</string>
@@ -481,8 +486,8 @@
     <string name="usenet_badge_episode_played">E%1$s REPRODUKOVANO</string>
     <string name="usenet_indexer_search_paused">%1$s: dostignuto ograničenje indeksera, pauzirano do %2$s.</string>
     <string name="usenet_indexer_search_failed">%1$s: pretraga indeksera nije uspela. Proverite API URL, ključ i ograničenja.</string>
-    <string name="usenet_size_season_share">%1$s celа sezona (oko %2$s po epizodi)</string>
-    <string name="usenet_size_pack_share">%1$s celа arhiva (oko %2$s po epizodi)</string>
+    <string name="usenet_size_season_share">%1$s cela sezona (oko %2$s po epizodi)</string>
+    <string name="usenet_size_pack_share">%1$s cela arhiva (oko %2$s po epizodi)</string>
     <string name="usenet_size_season">%1$s (cela sezona)</string>
     <string name="usenet_size_pack">%1$s (cela arhiva)</string>
     <string name="usenet_opening">Otvaranje Usenet strima…</string>
