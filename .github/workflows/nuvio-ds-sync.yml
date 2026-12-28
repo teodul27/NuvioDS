@@ -604,8 +604,8 @@ jobs:
             echo "::error::Reference APK signature verification failed."
             exit 1
           fi
-          new_certs="$(grep -E 'Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature" | sed 's/.*digest: *//' | sort -u || true)"
-          old_certs="$(grep -E 'Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature" | sed 's/.*digest: *//' | sort -u || true)"
+          new_certs="$(grep -E 'Signer: certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature" | sed 's/.*digest: *//' | sort -u || true)"
+          old_certs="$(grep -E 'Signer: certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature" | sed 's/.*digest: *//' | sort -u || true)"
           if [[ -z "$new_certs" || -z "$old_certs" ]]; then
             echo "New APK signer output:"
             cat "$RUNNER_TEMP/new-signature"
