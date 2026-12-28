@@ -1,5 +1,6 @@
 package com.nuvio.app.features.details
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,14 +30,42 @@ class MetaDetailsRepositoryTest {
     }
 
     @Test
-    fun stopsAtFirstUsableResponse() = runTest {
-        for (first in listOf(source, preferred.copy(type = "movie"))) {
-            val result = MetaDetailsRepository.resolveMetaFromManifests(first.type, listOf(1, 2)) {
-                assertEquals(1, it)
-                first
+    fun usesFastestUsableProviderInsteadOfWaitingForSlowFirstProvider() = runTest {
+        val fast = preferred.copy(type = "movie")
+        val result = MetaDetailsRepository.resolveMetaFromManifests("movie", listOf(1, 2)) {
+            if (it == 1) {
+                delay(60_000)
+                source
+            } else {
+                delay(10)
+                fast
             }
-            assertSame(first, result)
         }
+        assertSame(fast, result)
+    }
+
+    @Test
+    fun keepsMetadataWhenEnrichmentTakesLongerThanFetchTimeout() = runTest {
+        val result = MetaDetailsRepository.resolveMetaFromManifests("movie", listOf(1)) {
+            delay(6_000)
+            preferred.copy(type = "movie")
+        }
+        assertEquals("Localized", result?.name)
+    }
+
+    @Test
+    fun combinesSeriesMetadataAndEpisodeDataFromDifferentProviders() = runTest {
+        val result = MetaDetailsRepository.resolveMetaFromManifests("series", listOf(1, 2)) {
+            if (it == 1) {
+                delay(20)
+                preferred
+            } else {
+                delay(40)
+                source
+            }
+        }
+        assertEquals(preferred.name, result?.name)
+        assertEquals(source.videos, result?.videos)
     }
 
     @Test

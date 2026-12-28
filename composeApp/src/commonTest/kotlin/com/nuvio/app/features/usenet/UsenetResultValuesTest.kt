@@ -3,6 +3,7 @@ package com.nuvio.app.features.usenet
 import com.nuvio.app.features.debrid.DebridSettings
 import com.nuvio.app.features.debrid.DebridStreamFormatter
 import kotlin.test.assertEquals
+import kotlin.test.assertContains
 import kotlin.test.assertNull
 import kotlin.test.Test
 
@@ -70,6 +71,61 @@ class UsenetResultValuesTest {
             .toString().split(" "))
     }
 
+    @Test fun `edition labels include every duration fallback variant`() {
+        val cases = listOf(
+            "Movie.2020.Extended.1080p-GRP" to "Extended",
+            "Movie.2020.Directors.Cut.1080p-GRP" to "Director's Cut",
+            "Movie.2020.Unrated.1080p-GRP" to "Unrated",
+            "Movie.2020.Ultimate.Edition.1080p-GRP" to "Ultimate Edition",
+            "Movie.2020.Theatrical.1080p-GRP" to "Theatrical",
+        )
+        cases.forEach { (title, edition) ->
+            assertEquals(edition, values(title)["stream.edition"], title)
+            assertEquals(edition, values(title)["stream.durationEdition"], title)
+            assertEquals(edition != "Theatrical", values(title)["stream.durationLongerEdition"], title)
+        }
+        assertEquals("Director's Cut", ReleaseNameValues.durationEdition("Movie.2020.Directors.Cut.1080p-GRP"))
+    }
+
+    @Test fun `a probed file duration takes precedence over metadata runtime`() {
+        val title = "A.Unique.Extended.Probe.Test.1080p-GRP"
+        DsRuntimeReader.rememberDuration(title, 9_480)
+        val v = values(title)
+        assertEquals(9_480L, v["stream.duration"])
+        assertEquals(false, v["stream.durationIsFallback"])
+    }
+
+    @Test fun `search runtime is available without formatter and marks longer editions`() {
+        val release = UsenetRelease("A.Unique.Extended.Runtime.Test.1080p-GRP", "https://a.test/nzb/1")
+        val v = UsenetResultValues.of(release, null, false, formatter::languageEmoji, fallbackRuntimeSeconds = 8_100)
+        assertEquals(8_100L, v["stream.duration"])
+        assertEquals("⏱️ 2h 15m+ (Extended)", UsenetResultValues.durationLabel(v))
+        assertEquals(
+            "⏱️ 2h 15m+ (Extended)",
+            UsenetResultValues.ensureLongerEditionLabel("⏱️ 2h 15m", v),
+        )
+    }
+
+    @Test fun `configured formatter gets edition warning even without edition template conditions`() {
+        val release = UsenetRelease("A.Unique.Extended.Formatter.Test.1080p-GRP", "https://a.test/nzb/1")
+        val v = UsenetResultValues.of(release, null, false, formatter::languageEmoji, fallbackRuntimeSeconds = 8_100)
+        val (_, description) = formatter.render(
+            DebridSettings(streamDescriptionTemplate = "⏱️ {stream.duration::time}"),
+            v,
+        )
+        assertEquals(
+            "⏱️ 2h 15m+ (Extended)",
+            UsenetResultValues.ensureLongerEditionLabel(description, v),
+        )
+    }
+
+    @Test fun `probed duration display is not marked as a TMDB estimate`() {
+        val title = "A.Unique.Directors.Cut.Probe.Test.1080p-GRP"
+        DsRuntimeReader.rememberDuration(title, 9_480)
+        val v = values(title)
+        assertEquals("⏱️ 2h 38m (Director's Cut)", UsenetResultValues.durationLabel(v))
+    }
+
     @Test fun `a season pack gives its seasons and an episode's share as its size`() {
         val v = values("Show.S01.2160p.WEB-DL.DV.HDR.DDP5.1.H.265-GRP", size = 40L shl 30, episodeSize = 4L shl 30)
         assertEquals(1, v["stream.season"])
@@ -88,14 +144,13 @@ class UsenetResultValuesTest {
         assertEquals(listOf("DV"), v["stream.visualTags"])
     }
 
-    @Test fun `the default name shows a release with its service alone`() {
+    @Test fun `the default templates show a release with its source and details`() {
         val title = "Movie.Name.2021.2160p.UHD.BluRay.REMUX.DV.HDR10.HEVC.TrueHD.7.1.Atmos-FraMeSToR"
         val (name, description) = formatter.render(DebridSettings(), values(title, size = 50L shl 30))
-        // "Instant" belongs to a debrid cache.
-        assertEquals("2160p Usenet", name)
-        // The default description is blank, so the result keeps its usual details.
-        assertEquals("", description)
-        assertEquals("Usenet", formatter.render(DebridSettings(), values("Movie.2020-GRP"))
+        assertEquals("🔥4K UHD ⚡ 🔍Built-in Usenet 💾 50 GB", name)
+        assertContains(description, "🎬 Movie Name (2021)")
+        assertContains(description, "🗄️ Usenet")
+        assertEquals("❓Unknown ⚡ 🔍Built-in Usenet", formatter.render(DebridSettings(), values("Movie.2020-GRP"))
             .first)
     }
 }

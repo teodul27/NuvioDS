@@ -29,6 +29,7 @@ data class AppUpdate(
     val assetName: String,
     val assetUrl: String,
     val assetSizeBytes: Long?,
+    val buildCode: Long? = null,
 )
 
 data class AppUpdaterUiState(
@@ -65,7 +66,7 @@ class AppUpdaterController internal constructor(
                     downloadJob?.cancel()
                     _uiState.value.downloadedApkPath?.let(AppUpdaterPlatform::deleteDownloadedApk)
                     _uiState.value = AppUpdaterUiState(updateChannel = channel)
-                    if (!AppUpdaterPlatform.isDebugBuild) {
+                    if (!AppUpdaterPlatform.isDebugBuild || AppUpdaterPlatform.isNuvioDsBuild) {
                         checkForUpdates(force = true, showNoUpdateFeedback = false)
                     }
                 }
@@ -75,7 +76,11 @@ class AppUpdaterController internal constructor(
 
     fun ensureAutoCheckStarted() {
         if (autoCheckStarted || !AppFeaturePolicy.inAppUpdaterEnabled ||
-            !AppUpdaterPlatform.isSupported || AppUpdaterPlatform.isDebugBuild
+            shouldSkipAutomaticUpdateCheck(
+                isSupported = AppUpdaterPlatform.isSupported,
+                isDebugBuild = AppUpdaterPlatform.isDebugBuild,
+                isNuvioDsBuild = AppUpdaterPlatform.isNuvioDsBuild,
+            )
         ) {
             return
         }
@@ -112,7 +117,12 @@ class AppUpdaterController internal constructor(
             if (channel != preferences.channel.value) return@launch
 
             result.onSuccess { update ->
-                val remoteNewer = VersionUtils.isRemoteNewer(update.tag, AppVersionConfig.VERSION_NAME)
+                val remoteNewer = isUpdateNewer(
+                    update = update,
+                    localVersionName = AppVersionConfig.VERSION_NAME,
+                    localBuildCode = AppVersionConfig.VERSION_CODE.toLong(),
+                    isNuvioDsBuild = AppUpdaterPlatform.isNuvioDsBuild,
+                )
                 val ignored = ignoredTag != null && ignoredTag == update.tag
                 val shouldShowDialog = remoteNewer && (force || !ignored)
 
@@ -333,6 +343,23 @@ class AppUpdaterController internal constructor(
         }
     }
 }
+
+internal fun isUpdateNewer(
+    update: AppUpdate,
+    localVersionName: String,
+    localBuildCode: Long,
+    isNuvioDsBuild: Boolean,
+): Boolean = if (isNuvioDsBuild && update.buildCode != null) {
+    update.buildCode > localBuildCode
+} else {
+    VersionUtils.isRemoteNewer(update.tag, localVersionName)
+}
+
+internal fun shouldSkipAutomaticUpdateCheck(
+    isSupported: Boolean,
+    isDebugBuild: Boolean,
+    isNuvioDsBuild: Boolean,
+): Boolean = !isSupported || isDebugBuild && !isNuvioDsBuild
 
 @Composable
 fun rememberAppUpdaterController(): AppUpdaterController {

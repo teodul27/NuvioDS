@@ -93,7 +93,7 @@ class DebridStreamPresentationTest {
     }
 
     @Test
-    fun `default formatter replaces addon source labels for managed streams`() {
+    fun `default formatter shows source and availability for managed streams`() {
         val stream = premiumizeDirectStream(
             name = "[P2P] Torrentio 2160p - PM Instant",
             filename = "The.Boys.S03E01.Payback.2160p.WEB-DL.H265.mkv",
@@ -115,10 +115,8 @@ class DebridStreamPresentationTest {
         ).single().streams.single()
 
         val name = presented.name.orEmpty()
-        assertEquals("2160p PM Instant", name)
+        assertEquals("🔥4K UHD ⚡ 🔍Torrentio 💾 11 GB", name)
         assertFalse(name.contains("P2P", ignoreCase = true))
-        assertFalse(name.contains("torrent", ignoreCase = true))
-        assertFalse(name.contains("Torrentio", ignoreCase = true))
         assertFalse(name.contains("Comet", ignoreCase = true))
     }
 
@@ -151,10 +149,11 @@ class DebridStreamPresentationTest {
             settings = DebridSettings(
                 enabled = true,
                 providerApiKeys = mapOf(DebridProviders.TORBOX_ID to "key"),
+                streamNameTemplate = "{stream.resolution}",
             ),
         ).single().streams
 
-        assertEquals(listOf("720p TB Instant", "2160p TB Instant", "1080p TB Instant"), presented.map { it.name })
+        assertEquals(listOf("720p", "2160p", "1080p"), presented.map { it.name })
     }
 
     @Test
@@ -186,13 +185,14 @@ class DebridStreamPresentationTest {
             settings = DebridSettings(
                 enabled = true,
                 providerApiKeys = mapOf(DebridProviders.TORBOX_ID to "key"),
+                streamNameTemplate = "{stream.resolution}",
                 streamPreferences = DebridStreamPreferences(
                     sortCriteria = DebridStreamSortCriterion.defaultOrder,
                 ),
             ),
         ).single().streams
 
-        assertEquals(listOf("2160p TB Instant", "1080p TB Instant", "720p TB Instant"), presented.map { it.name })
+        assertEquals(listOf("2160p", "1080p", "720p"), presented.map { it.name })
     }
 
     @Test
@@ -229,6 +229,7 @@ class DebridStreamPresentationTest {
             settings = DebridSettings(
                 enabled = true,
                 providerApiKeys = mapOf(DebridProviders.TORBOX_ID to "key"),
+                streamNameTemplate = "{stream.resolution}",
                 streamMaxResults = 2,
                 streamSortMode = DebridStreamSortMode.QUALITY_DESC,
                 streamMinimumQuality = DebridStreamMinimumQuality.P1080,
@@ -236,7 +237,7 @@ class DebridStreamPresentationTest {
             ),
         ).single().streams
 
-        assertEquals(listOf("2160p TB Instant", "1080p TB Instant", "Resolved addon URL"), presented.map { it.name })
+        assertEquals(listOf("2160p", "1080p", "Resolved addon URL"), presented.map { it.name })
     }
 
     @Test
@@ -264,10 +265,11 @@ class DebridStreamPresentationTest {
             settings = DebridSettings(
                 enabled = true,
                 providerApiKeys = mapOf(DebridProviders.TORBOX_ID to "key"),
+                streamNameTemplate = "{stream.resolution}",
             ),
         ).single().streams
 
-        assertEquals(listOf("1080p TB Instant"), presented.map { it.name })
+        assertEquals(listOf("1080p"), presented.map { it.name })
     }
 
     @Test

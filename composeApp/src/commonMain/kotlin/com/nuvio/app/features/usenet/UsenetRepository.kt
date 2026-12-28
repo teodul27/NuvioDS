@@ -2,6 +2,7 @@ package com.nuvio.app.features.usenet
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,9 @@ data class UsenetUiState(
     /** The stored sources could not be read, for example after the device keystore was reset. */
     val error: Boolean = false,
 )
+
+internal class UsenetBackupRollbackException(cause: Throwable) :
+    IllegalStateException("Usenet backup could not be restored or rolled back", cause)
 
 /**
  * The active profile's Usenet sources and the device's engine settings. Sources hold provider
@@ -30,6 +34,8 @@ object UsenetRepository {
         get() = AppFeaturePolicy.usenetEnabled && UsenetPlatform.isSupported
 
     private var hasLoaded = false
+    internal var backupRevision: Long = 0
+        private set
 
     fun ensureLoaded() {
         if (hasLoaded || !isSupported) return
@@ -43,6 +49,7 @@ object UsenetRepository {
 
     /** After an account reset: every profile's sources and the search state are gone. */
     fun clearLocalState() {
+        backupRevision++
         hasLoaded = false
         if (isSupported) runCatching { UsenetPlatform.clearAll() }
         _uiState.value = UsenetUiState()
@@ -101,7 +108,47 @@ object UsenetRepository {
             .onFailure { log.w { "Could not save Usenet engine settings: ${it::class.simpleName}" } }
     }
 
+    internal fun restoreBackup(
+        expected: UsenetUiState,
+        expectedRevision: Long,
+        targetProfile: NuvioProfile?,
+        sources: UsenetSourceConfiguration,
+        engine: UsenetConfiguration,
+    ): Result<Unit> = runCatching {
+        check(expectedRevision == backupRevision && expected.loaded && !expected.error && _uiState.value == expected &&
+            expected.profileId == ProfileRepository.activeProfileId) { "Usenet settings changed during import" }
+        val targetId = targetProfile?.profileIndex ?: expected.profileId
+        check(if (targetProfile == null) ProfileRepository.state.value.profiles.isEmpty()
+            else targetProfile in ProfileRepository.state.value.profiles) {
+            "The target profile changed during import"
+        }
+        sources.validate()
+        val normalized = sources.normalized()
+        val sanitizedEngine = engine.sanitized()
+        val previousSources = if (targetId == expected.profileId) expected.sources else UsenetPlatform.loadSources(targetId)
+        try {
+            UsenetPlatform.saveEngineSettings(sanitizedEngine)
+            UsenetPlatform.saveSources(targetId, normalized)
+        } catch (error: Exception) {
+            val engineRollback = runCatching { UsenetPlatform.saveEngineSettings(expected.engine) }
+            val sourcesRollback = runCatching { UsenetPlatform.saveSources(targetId, previousSources) }
+            if (engineRollback.isFailure || sourcesRollback.isFailure) {
+                log.e { "Usenet backup rollback failed" }
+                hasLoaded = false
+                load()
+                throw UsenetBackupRollbackException(error)
+            }
+            throw error
+        }
+        _uiState.value = expected.copy(
+            sources = if (targetId == expected.profileId) normalized else expected.sources,
+            engine = sanitizedEngine,
+            error = false,
+        )
+    }
+
     private fun load() {
+        backupRevision++
         hasLoaded = true
         val profileId = ProfileRepository.activeProfileId
         val engine = runCatching { UsenetPlatform.loadEngineSettings() }.getOrDefault(UsenetConfiguration())

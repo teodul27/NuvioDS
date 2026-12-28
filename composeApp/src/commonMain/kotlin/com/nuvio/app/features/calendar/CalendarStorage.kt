@@ -5,4 +5,6 @@ internal expect object CalendarStorage {
     fun savePayload(profileId: Int, payload: String)
     fun loadViewMode(): String?
     fun saveViewMode(value: String)
+    fun loadShowMovies(profileId: Int): Boolean
+    fun saveShowMovies(profileId: Int, value: Boolean)
 }

@@ -26,7 +26,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -34,12 +34,46 @@ jobs:
       - name: Prepare runtime properties
         env:
           LOCAL_PROPERTIES_BASE64: ${{ secrets.NUVIO_LOCAL_PROPERTIES_BASE64 }}
+          SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
         run: |
           if [ -n "$LOCAL_PROPERTIES_BASE64" ]; then
             printf '%s' "$LOCAL_PROPERTIES_BASE64" | base64 --decode > local.properties
             sed -i -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE)[[:space:]]*=/d' local.properties
           else
             touch local.properties
+          fi
+          if { ! grep -qE '^NUVIO_SUPABASE_URL=.+' local.properties || ! grep -qE '^NUVIO_SUPABASE_ANON_KEY=.+' local.properties; } &&
+             [[ -n "$SUPABASE_URL" && -n "$SUPABASE_ANON_KEY" ]]; then
+            grep -vE '^NUVIO_SUPABASE_(URL|ANON_KEY)=' local.properties > local.properties.tmp || true
+            mv local.properties.tmp local.properties
+            printf 'NUVIO_SUPABASE_URL=%s\n' "$SUPABASE_URL" >> local.properties
+            printf 'NUVIO_SUPABASE_ANON_KEY=%s\n' "$SUPABASE_ANON_KEY" >> local.properties
+          fi
+          echo "local.properties keys present:"
+          grep -oE '^NUVIO_[A-Z_]+' local.properties || true
+
+      - name: Run Android host tests
+        run: ./gradlew :composeApp:testAndroidHostTest -Pnuvio.android.distribution=full --stacktrace
+
+      - name: Upload failed host test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-host-test-reports
+          path: |
+            composeApp/build/reports/tests/testAndroidHostTest/
+            composeApp/build/test-results/testAndroidHostTest/*.xml
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Validate account backend configuration
+        run: |
+          if ! grep -qE '^NUVIO_SUPABASE_URL=.+' local.properties || ! grep -qE '^NUVIO_SUPABASE_ANON_KEY=.+' local.properties; then
+            echo "::error::Missing NUVIO_SUPABASE_URL / NUVIO_SUPABASE_ANON_KEY."
+            echo "::error::Without them, account login is unavailable."
+            echo "::error::Configure NUVIO_SUPABASE_URL and NUVIO_SUPABASE_ANON_KEY (or NUVIO_LOCAL_PROPERTIES_BASE64)."
+            exit 1
           fi
 
       - name: Build fullDebug APK
@@ -49,6 +83,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: androidApp/build/outputs/apk/full/debug/androidApp-full-debug.apk
-          archive: false
           if-no-files-found: error
           retention-days: 7

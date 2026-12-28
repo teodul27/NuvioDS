@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal class UpdatePreferences(versionName: String = AppVersionConfig.VERSION_NAME) {
     private val storedChannel = UpdateChannel.fromStoredValue(AppUpdaterPlatform.getUpdateChannel())
-    private val _channel = MutableStateFlow(storedChannel ?: UpdateChannel.defaultForVersion(versionName))
+    private val _channel = MutableStateFlow(
+        storedChannel ?: defaultUpdateChannel(versionName, AppUpdaterPlatform.isNuvioDsBuild),
+    )
     val channel = _channel.asStateFlow()
 
     init {
@@ -26,3 +28,6 @@ internal class UpdatePreferences(versionName: String = AppVersionConfig.VERSION_
         val shared by lazy { UpdatePreferences() }
     }
 }
+
+internal fun defaultUpdateChannel(versionName: String, isNuvioDsBuild: Boolean): UpdateChannel =
+    if (isNuvioDsBuild) UpdateChannel.BETA else UpdateChannel.defaultForVersion(versionName)

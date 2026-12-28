@@ -27,15 +27,17 @@ import com.nuvio.app.features.trakt.MoreLikeThisSourcePreference
 import com.nuvio.app.features.tracking.TrackingSettingsRepository
 import com.nuvio.app.features.trakt.shouldUseTraktMoreLikeThis
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.*
@@ -220,9 +222,7 @@ object MetaDetailsRepository {
         val manifests = findReadyMetaManifests(type = type, id = metaLookupId)
 
         val meta = resolveMetaFromManifests(type, manifests) { manifest ->
-            withTimeoutOrNull(FETCH_TIMEOUT_MS) {
-                tryFetchMeta(manifest, type, metaLookupId, includeMdbList = false)
-            }
+            tryFetchMeta(manifest, type, metaLookupId, includeMdbList = false)
         }
 
         return (meta ?: tryFetchTmdbFallbackMeta(type = type, id = id))?.also { result ->
@@ -284,7 +284,7 @@ object MetaDetailsRepository {
         return try {
             TmdbSettingsRepository.ensureLoaded()
             log.d { "Fetching meta from: $url" }
-            val payload = fetchAddonResponseText(url)
+            val payload = withTimeoutOrNull(FETCH_TIMEOUT_MS) { fetchAddonResponseText(url) } ?: return null
             log.d { "Raw payload length=${payload.length}, first 500 chars: ${payload.take(500)}" }
             val result = MetaDetailsParser.parse(payload)
             val tmdbEnriched = withTimeoutOrNull(TMDB_ENRICH_TIMEOUT_MS) {
@@ -574,33 +574,58 @@ object MetaDetailsRepository {
         requestedType: String,
         manifests: List<T>,
         fetchMeta: suspend (T) -> MetaDetails?,
-    ): MetaDetails? {
+    ): MetaDetails? = coroutineScope {
+        if (manifests.isEmpty()) return@coroutineScope null
         val isSeries = normalizeMoreLikeThisType(requestedType) == "series"
-        var preferred: MetaDetails? = null
-        for (manifest in manifests) {
-            val meta = fetchMeta(manifest) ?: continue
-            if (!isSeries) return meta
-            val series = if (meta.type == "series") meta else meta.copy(type = "series")
-            if (series.groupedEpisodesForDisplay().isEmpty()) {
-                if (preferred == null) preferred = meta
-                continue
+        val results = Channel<Pair<Int, MetaDetails?>>(Channel.UNLIMITED)
+        val jobs = manifests.mapIndexed { index, manifest ->
+            launch {
+                val meta = try {
+                    fetchMeta(manifest)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    log.w(error) { "Metadata provider request failed at index=$index" }
+                    null
+                }
+                results.send(index to meta)
             }
-            val first = preferred ?: return series
-            return first.copy(
-                type = "series",
-                name = first.name.ifBlank { series.name },
-                poster = first.poster?.takeIf { it.isNotBlank() } ?: series.poster,
-                background = first.background?.takeIf { it.isNotBlank() } ?: series.background,
-                logo = first.logo?.takeIf { it.isNotBlank() } ?: series.logo,
-                description = first.description?.takeIf { it.isNotBlank() } ?: series.description,
-                imdbId = first.imdbId?.takeIf { it.isNotBlank() } ?: series.imdbId,
-                defaultVideoId = first.defaultVideoId?.takeIf { it.isNotBlank() } ?: series.defaultVideoId,
-                videos = series.videos,
-                seasonPosters = series.seasonPosters + first.seasonPosters,
-                hasScheduledVideos = first.hasScheduledVideos || series.hasScheduledVideos,
-            )
         }
-        return preferred
+        val completed = mutableMapOf<Int, MetaDetails>()
+        var remaining = manifests.size
+        try {
+            while (remaining > 0) {
+                val (index, response) = results.receive()
+                remaining--
+                val meta = response ?: continue
+                if (!isSeries) return@coroutineScope meta
+
+                val series = if (meta.type == "series") meta else meta.copy(type = "series")
+                if (series.groupedEpisodesForDisplay().isEmpty()) {
+                    completed[index] = meta
+                    continue
+                }
+
+                val preferred = completed.minByOrNull { it.key }?.value
+                if (preferred == null) return@coroutineScope series
+                return@coroutineScope preferred.copy(
+                    type = "series",
+                    name = preferred.name.ifBlank { series.name },
+                    poster = preferred.poster?.takeIf { it.isNotBlank() } ?: series.poster,
+                    background = preferred.background?.takeIf { it.isNotBlank() } ?: series.background,
+                    logo = preferred.logo?.takeIf { it.isNotBlank() } ?: series.logo,
+                    description = preferred.description?.takeIf { it.isNotBlank() } ?: series.description,
+                    imdbId = preferred.imdbId?.takeIf { it.isNotBlank() } ?: series.imdbId,
+                    defaultVideoId = preferred.defaultVideoId?.takeIf { it.isNotBlank() } ?: series.defaultVideoId,
+                    videos = series.videos,
+                    seasonPosters = series.seasonPosters + preferred.seasonPosters,
+                    hasScheduledVideos = preferred.hasScheduledVideos || series.hasScheduledVideos,
+                )
+            }
+            completed.minByOrNull { it.key }?.value
+        } finally {
+            jobs.forEach { it.cancel() }
+        }
     }
 
     private fun normalizeMoreLikeThisType(value: String?): String? =

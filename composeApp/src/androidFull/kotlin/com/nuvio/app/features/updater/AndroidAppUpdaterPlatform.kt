@@ -27,6 +27,7 @@ object AndroidAppUpdaterPlatform {
     private const val preferencesName = "nuvio_updater"
     private const val ignoredTagKey = "ignored_release_tag"
     private const val updateChannelKey = "update_channel"
+    private const val nuvioDsUpdateChannelKey = "nuvio_ds_update_channel"
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)
@@ -49,6 +50,9 @@ object AndroidAppUpdaterPlatform {
         return context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     }
 
+    fun isNuvioDsBuild(): Boolean =
+        appContext?.packageName == "com.nuviods.debug"
+
     fun getIgnoredTag(): String? =
         preferences().getString(ignoredTagKey, null)
 
@@ -58,10 +62,10 @@ object AndroidAppUpdaterPlatform {
         }.apply()
     }
 
-    fun getUpdateChannel(): String? = preferences().getString(updateChannelKey, null)
+    fun getUpdateChannel(): String? = preferences().getString(channelPreferenceKey(), null)
 
     fun setUpdateChannel(channel: String) {
-        preferences().edit().putString(updateChannelKey, channel).apply()
+        preferences().edit().putString(channelPreferenceKey(), channel).apply()
     }
 
     fun deleteDownloadedApk(path: String) {
@@ -159,6 +163,9 @@ object AndroidAppUpdaterPlatform {
     }
 
     private fun preferences() = requireContext().getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
+
+    private fun channelPreferenceKey(): String =
+        if (isNuvioDsBuild()) nuvioDsUpdateChannelKey else updateChannelKey
 
     private fun requireContext(): Context =
         requireNotNull(appContext) { "AndroidAppUpdaterPlatform.initialize must be called before use." }

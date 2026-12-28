@@ -3,6 +3,8 @@ package com.nuvio.app.features.streams
 import android.app.Application
 import com.nuvio.app.features.servers.ServerStreamSource
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
@@ -10,6 +12,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -61,6 +65,30 @@ class StreamSearchSessionsTest {
         StreamSearchSessions.search(PROFILE, targets(sourceId = "server:other"), forceRefresh = false).toList()
 
         assertEquals(2, loads)
+    }
+
+    @Test
+    fun addonRemainsLoadingUntilAvailabilityCheckCompletes() = runBlocking {
+        val group = AddonStreamGroup("Addon", "addon:test", listOf(
+            StreamItem(name = "1080p", addonName = "Addon", addonId = "addon:test"),
+        ), isLoading = false)
+        val ready = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val published = mutableListOf<AddonStreamGroup>()
+        val job = launch {
+            publishAddonWhileChecking(group, {
+                ready.complete(Unit)
+                release.await()
+                it
+            }) { published.add(it) }
+        }
+        ready.await()
+        assertEquals(group.streams, published.single().streams)
+        assertTrue(published.single().isLoading)
+        release.complete(Unit)
+        job.join()
+        assertEquals(2, published.size)
+        assertFalse(published.last().isLoading)
     }
 
     private fun targets(episode: Int = 1, sourceId: String = "server:test") = StreamSearchTargets(

@@ -60,10 +60,10 @@ class TraktRatingsTest {
 
     @AfterTest
     fun tearDown() {
+        resetTraktSyncRepository(authenticated = false)
         TraktHistoryService.http = defaultHttp
         TraktHistoryService.headers = defaultHeaders
         TraktRatings.traktEpisode = defaultEpisode
-        resetTraktSyncRepository(authenticated = false)
     }
 
     private fun response(body: String, status: Int = 200) =

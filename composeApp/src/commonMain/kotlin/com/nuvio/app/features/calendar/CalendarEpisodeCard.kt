@@ -28,6 +28,9 @@ import com.nuvio.app.core.ui.nuvioCardDepth
 import com.nuvio.app.core.ui.posterCardClickable
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.features.home.components.continueWatchingLandscapeCardWidth
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.calendar_movie_theatrical
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CalendarEpisodeCard(
@@ -79,7 +82,9 @@ internal fun CalendarEpisodeCard(
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            localizedSeasonEpisodeCode(entry.episode.season, entry.episode.episode)?.let { code ->
+            val label = entry.episode?.let { localizedSeasonEpisodeCode(it.season, it.episode) }
+                ?: if (entry.episode == null) stringResource(Res.string.calendar_movie_theatrical) else null
+            label?.let { code ->
                 Text(
                     text = code,
                     style = MaterialTheme.typography.labelMedium,
@@ -96,7 +101,7 @@ internal fun CalendarEpisodeCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            entry.episode.title?.takeIf { it.isNotBlank() }?.let { title ->
+            entry.episode?.title?.takeIf { it.isNotBlank() }?.let { title ->
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodySmall,
