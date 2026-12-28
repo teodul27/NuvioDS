@@ -1,17 +1,17 @@
 package com.nuvio.app.features.updater
 
-import com.nuvio.app.core.build.AppVersionConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal class UpdatePreferences(versionName: String = AppVersionConfig.VERSION_NAME) {
+internal class UpdatePreferences {
     private val storedChannel = UpdateChannel.fromStoredValue(AppUpdaterPlatform.getUpdateChannel())
-    private val _channel = MutableStateFlow(storedChannel ?: UpdateChannel.defaultForVersion(versionName))
+    private val _channel = MutableStateFlow(UpdateChannel.BETA)
     val channel = _channel.asStateFlow()
 
     init {
-        if (storedChannel == null && AppUpdaterPlatform.isSupported) {
+        if (storedChannel != UpdateChannel.BETA && AppUpdaterPlatform.isSupported) {
             AppUpdaterPlatform.setUpdateChannel(_channel.value.storedValue)
+            if (storedChannel != null) AppUpdaterPlatform.setIgnoredTag(null)
         }
     }
 

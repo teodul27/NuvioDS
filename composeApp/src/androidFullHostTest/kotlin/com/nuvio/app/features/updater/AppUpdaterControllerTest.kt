@@ -4,13 +4,10 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import com.nuvio.app.core.build.AppVersionConfig
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.withContext
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -35,7 +32,7 @@ class AppUpdaterControllerTest {
         context.getSharedPreferences("nuvio_updater", Context.MODE_PRIVATE).edit().clear().commit()
         context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
         AndroidAppUpdaterPlatform.initialize(context)
-        preferences = UpdatePreferences("1.1.0")
+        preferences = UpdatePreferences()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     }
 
@@ -69,39 +66,18 @@ class AppUpdaterControllerTest {
     }
 
     @Test
-    fun channelChangeDiscardsPendingUpdate() {
-        val controller = controller { Result.success(update("999.0.0")) }
-        controller.checkForUpdates(force = true, showNoUpdateFeedback = false)
-        assertTrue(controller.uiState.value.showDialog)
-
-        preferences.setChannel(UpdateChannel.BETA)
-
-        assertEquals(AppUpdaterUiState(updateChannel = UpdateChannel.BETA), controller.uiState.value)
-    }
-
-    @Test
-    fun channelChangeChecksNewChannelAndIgnoresLateResults() {
-        val context = RuntimeEnvironment.getApplication()
-        context.applicationInfo.flags = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
-        val oldResult = CompletableDeferred<Result<AppUpdate>>()
-        val requestedChannels = mutableListOf<UpdateChannel>()
+    fun debugBuildChecksForUpdatesAutomaticallyOnce() {
+        var calls = 0
         val controller = controller { channel ->
-            requestedChannels += channel
-            if (channel == UpdateChannel.STABLE) {
-                withContext(NonCancellable) { oldResult.await() }
-            } else {
-                Result.success(update("999.0.0-beta.1"))
-            }
+            assertEquals(UpdateChannel.BETA, channel)
+            calls++
+            Result.success(update("999.0.0-beta.1.ds.1"))
         }
-        controller.checkForUpdates(force = false, showNoUpdateFeedback = false)
-        preferences.setChannel(UpdateChannel.BETA)
-        oldResult.complete(Result.success(update("999.0.0")))
+        controller.ensureAutoCheckStarted()
+        controller.ensureAutoCheckStarted()
 
-        assertEquals(listOf(UpdateChannel.STABLE, UpdateChannel.BETA), requestedChannels)
-        assertEquals(UpdateChannel.BETA, controller.uiState.value.updateChannel)
-        assertEquals("999.0.0-beta.1", controller.uiState.value.update?.tag)
+        assertEquals(1, calls)
         assertTrue(controller.uiState.value.showDialog)
-        assertFalse(controller.uiState.value.isChecking)
     }
 
     @Test
@@ -115,15 +91,11 @@ class AppUpdaterControllerTest {
     }
 
     @Test
-    fun channelChangeCancelsDebugDownloadAndClearsItsState() {
-        val controller = controller { error("Debug channel changes should not check for updates") }
-        controller.showDebugTestUpdate()
-        controller.downloadUpdate()
-        assertTrue(controller.uiState.value.isDownloading)
-
-        preferences.setChannel(UpdateChannel.BETA)
-
-        assertEquals(AppUpdaterUiState(updateChannel = UpdateChannel.BETA), controller.uiState.value)
+    fun previouslyStoredStableChannelMigratesToBeta() {
+        AppUpdaterPlatform.setUpdateChannel(UpdateChannel.STABLE.storedValue)
+        val migrated = UpdatePreferences()
+        assertEquals(UpdateChannel.BETA, migrated.channel.value)
+        assertEquals(UpdateChannel.BETA.storedValue, AppUpdaterPlatform.getUpdateChannel())
     }
 
     private fun controller(fetch: suspend (UpdateChannel) -> Result<AppUpdate>) =

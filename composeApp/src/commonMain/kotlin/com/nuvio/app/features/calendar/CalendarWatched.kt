@@ -9,7 +9,7 @@ data class CalendarWatched(
     val completedEpisodes: Set<String> = emptySet(),
 ) {
     fun contains(entry: CalendarEntry): Boolean {
-        val episode = entry.episode
+        val episode = entry.episode ?: return false
         return watchedItemKeys(entry.contentType, entry.contentId, episode.season, episode.episode)
             .any(watchedKeys::contains) ||
             episodeKey(entry.contentId, episode.season, episode.episode) in completedEpisodes ||

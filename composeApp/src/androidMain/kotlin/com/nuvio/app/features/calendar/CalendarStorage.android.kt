@@ -8,6 +8,7 @@ internal actual object CalendarStorage {
     private const val preferencesName = "nuvio_calendar"
     private const val payloadKey = "calendar_payload"
     private const val viewModeKey = "calendar_view_mode"
+    private const val showMoviesKey = "calendar_show_movies"
 
     private var preferences: SharedPreferences? = null
 
@@ -33,5 +34,12 @@ internal actual object CalendarStorage {
             ?.edit()
             ?.putString(ProfileScopedKey.of(viewModeKey), value)
             ?.apply()
+    }
+
+    actual fun loadShowMovies(profileId: Int): Boolean =
+        preferences?.getBoolean(ProfileScopedKey.of(showMoviesKey, profileId), true) ?: true
+
+    actual fun saveShowMovies(profileId: Int, value: Boolean) {
+        preferences?.edit()?.putBoolean(ProfileScopedKey.of(showMoviesKey, profileId), value)?.apply()
     }
 }

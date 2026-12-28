@@ -92,7 +92,9 @@ internal class UsenetEngineSettingsStorage(context: Context) {
         ?: UsenetConfiguration()
 
     fun update(value: UsenetConfiguration) {
-        preferences.edit().putString(KEY, json.encodeToString(UsenetConfiguration.serializer(), value.sanitized())).apply()
+        check(preferences.edit().putString(KEY, json.encodeToString(UsenetConfiguration.serializer(), value.sanitized())).commit()) {
+            "Could not save Usenet engine settings"
+        }
     }
 
     fun clear() {

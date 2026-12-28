@@ -374,8 +374,8 @@ class BuiltInUsenetServiceTest {
             service.search(config, "movie", "tt1", null, null).toList().lastGroup().streams.single()
         val shown = stream(config)
         assertEquals("4K Remux • DV HDR10+ • HEVC • T1", shown.name)
-        assertEquals("$title\nTrueHD 7.1 Atmos • 60.00 GB • 72 Mbps • 3d • A", shown.description)
-        assertEquals("TrueHD 7.1 Atmos • 60.00 GB • 72 Mbps • 3d • A • FraMeSToR",
+        assertEquals("$title\nTrueHD 7.1 Atmos • 60.00 GB • 72 Mbps • 3d • A\n⏱️ 2h 0m", shown.description)
+        assertEquals("TrueHD 7.1 Atmos • 60.00 GB • 72 Mbps • 3d • A • FraMeSToR\n⏱️ 2h 0m",
             stream(config.copy(showReleaseNames = false)).description)
     }
 

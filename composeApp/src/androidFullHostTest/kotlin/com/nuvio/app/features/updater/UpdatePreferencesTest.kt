@@ -22,45 +22,27 @@ class UpdatePreferencesTest {
     }
 
     @Test
-    fun betaDefaultSurvivesPromotionToStable() {
-        assertEquals(UpdateChannel.BETA, UpdatePreferences("1.1.0-beta.1").channel.value)
+    fun stablePreferenceMigratesToBetaAndClearsIgnoredRelease() {
+        AppUpdaterPlatform.setUpdateChannel("stable")
+        AppUpdaterPlatform.setIgnoredTag("1.2.0")
+        assertEquals(UpdateChannel.BETA, UpdatePreferences().channel.value)
         assertEquals("beta", AppUpdaterPlatform.getUpdateChannel())
-        assertEquals(UpdateChannel.BETA, UpdatePreferences("1.1.0").channel.value)
-    }
-
-    @Test
-    fun stableChoiceSurvivesInstallingABetaBuild() {
-        val preferences = UpdatePreferences("1.1.0-beta.1")
-        preferences.setChannel(UpdateChannel.STABLE)
-
-        assertEquals(UpdateChannel.STABLE, UpdatePreferences("1.1.0-beta.2").channel.value)
-    }
-
-    @Test
-    fun changingChannelClearsIgnoredRelease() {
-        val preferences = UpdatePreferences("1.1.0")
-        AppUpdaterPlatform.setIgnoredTag("1.2.0")
-        preferences.setChannel(UpdateChannel.BETA)
-
         assertNull(AppUpdaterPlatform.getIgnoredTag())
-        assertEquals(UpdateChannel.BETA, preferences.channel.value)
-        assertEquals(UpdateChannel.BETA, UpdatePreferences("1.1.0").channel.value)
     }
 
     @Test
-    fun initializationAndReselectingChannelPreserveIgnoredRelease() {
+    fun existingBetaPreferenceKeepsIgnoredRelease() {
+        AppUpdaterPlatform.setUpdateChannel("beta")
         AppUpdaterPlatform.setIgnoredTag("1.2.0")
-        val preferences = UpdatePreferences("1.1.0")
-        preferences.setChannel(UpdateChannel.STABLE)
-
+        assertEquals(UpdateChannel.BETA, UpdatePreferences().channel.value)
         assertEquals("1.2.0", AppUpdaterPlatform.getIgnoredTag())
     }
 
     @Test
-    fun invalidSavedChannelIsReplacedByBuildDefault() {
+    fun missingOrInvalidPreferenceDefaultsToBeta() {
+        assertEquals(UpdateChannel.BETA, UpdatePreferences().channel.value)
         AppUpdaterPlatform.setUpdateChannel("unknown")
-
-        assertEquals(UpdateChannel.BETA, UpdatePreferences("1.1.0-beta.1").channel.value)
+        assertEquals(UpdateChannel.BETA, UpdatePreferences().channel.value)
         assertEquals("beta", AppUpdaterPlatform.getUpdateChannel())
     }
 }

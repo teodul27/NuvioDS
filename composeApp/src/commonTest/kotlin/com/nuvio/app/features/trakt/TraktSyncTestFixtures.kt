@@ -1,5 +1,10 @@
 package com.nuvio.app.features.trakt
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlin.time.Instant
 import kotlin.time.TestTimeSource
@@ -135,11 +140,17 @@ internal open class FakeTraktSyncRemote(
     override suspend fun fetchRatings() = ratings
 }
 
+private var fixtureRefreshJob: Job? = null
+
 internal fun resetTraktSyncRepository(
     remote: TraktSyncRemote = FakeTraktSyncRemote(),
     authenticated: Boolean = true,
     now: () -> Long = { ms("2026-12-09T10:00:00Z") },
 ): MemoryTraktSyncStore {
+    runBlocking { fixtureRefreshJob?.cancelAndJoin() }
+    val refreshJob = SupervisorJob()
+    fixtureRefreshJob = refreshJob
+    TraktSyncRepository.refreshScope = CoroutineScope(refreshJob + Dispatchers.Default)
     val store = MemoryTraktSyncStore()
     TraktSyncRepository.storage = store
     TraktSyncRepository.activeProfileId = { store.profile }

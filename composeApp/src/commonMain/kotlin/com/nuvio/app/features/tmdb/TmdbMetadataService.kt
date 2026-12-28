@@ -1,6 +1,7 @@
 package com.nuvio.app.features.tmdb
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.time.EpisodeReleaseDatePlatform
 import com.nuvio.app.features.addons.httpGetText
 import com.nuvio.app.features.details.MetaCompany
 import com.nuvio.app.features.details.MetaDetails
@@ -54,6 +55,32 @@ object TmdbMetadataService {
     private val backdropCache = linkedMapOf<String, String?>()
     private val backdropCacheMutex = Mutex()
     private val backdropRequests = Semaphore(4)
+    private val theatricalCache = linkedMapOf<String, Pair<Long, String>>()
+    private val theatricalCacheMutex = Mutex()
+
+    suspend fun fetchTheatricalReleaseDate(id: String, imdbId: String? = null): String? {
+        val tmdbId = TmdbService.ensureTmdbId(id, "movie", fallbackImdbId = imdbId) ?: return null
+        val language = normalizeTmdbLanguage(TmdbSettingsRepository.snapshot().language)
+        val key = "$tmdbId:$language"
+        val now = EpisodeReleaseDatePlatform.nowEpochMs()
+        theatricalCacheMutex.withLock {
+            theatricalCache[key]?.takeIf { now - it.first < 12 * 60 * 60 * 1000L }?.let { return it.second }
+        }
+        val response = fetch<TmdbMovieReleaseDatesResponse>("movie/$tmdbId/release_dates") ?: return null
+        val date = selectTheatricalDate(
+            response.results.flatMap { country ->
+                country.releaseDates.map { release ->
+                    TheatricalRelease(country.iso31661, release.type, release.releaseDate)
+                }
+            },
+            preferredAgeRatingRegions(language),
+        )
+        if (date != null) theatricalCacheMutex.withLock {
+            theatricalCache[key] = now to date
+            if (theatricalCache.size > 1000) theatricalCache.remove(theatricalCache.keys.first())
+        }
+        return date
+    }
 
     suspend fun fetchLocalizedBackdrop(id: String, type: String, language: String): String? =
         withContext(Dispatchers.Default) {
@@ -2024,6 +2051,8 @@ private data class TmdbMovieReleaseDateCountry(
 @Serializable
 private data class TmdbReleaseDate(
     val certification: String? = null,
+    val type: Int? = null,
+    @SerialName("release_date") val releaseDate: String? = null,
 )
 
 @Serializable

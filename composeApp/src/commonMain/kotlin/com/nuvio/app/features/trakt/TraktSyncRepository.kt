@@ -38,6 +38,8 @@ internal object TraktSyncRepository : TrackingProfileStore {
         explicitNulls = false
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // Tests replace this scope so pending refreshes can be cancelled before swapping fixtures.
+    internal var refreshScope = scope
     private val snapshotMutex = Mutex()
     private val refreshGate = TrackingRefreshGate()
     internal var engine = TraktSyncEngine(TraktApiSyncRemote(), TraktPlatformClock::nowEpochMs)
@@ -129,7 +131,7 @@ internal object TraktSyncRepository : TrackingProfileStore {
     }
 
     fun refreshAsync(intent: TrackingRefreshIntent) {
-        scope.launch { refresh(intent) }
+        refreshScope.launch { refresh(intent) }
     }
 
     suspend fun refresh(intent: TrackingRefreshIntent) {

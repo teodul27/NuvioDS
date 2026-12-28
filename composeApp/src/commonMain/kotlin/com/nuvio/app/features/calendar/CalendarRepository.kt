@@ -7,6 +7,7 @@ import com.nuvio.app.core.time.EpisodeReleaseDatePlatform
 import com.nuvio.app.core.time.parseEpisodeReleaseEpochMs
 import com.nuvio.app.features.library.LibraryRepository
 import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.tmdb.TmdbMetadataService
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentCache
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
@@ -86,6 +87,18 @@ object CalendarRepository {
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
     private val _completedRefreshes = MutableStateFlow(0)
     val completedRefreshes: StateFlow<Int> = _completedRefreshes.asStateFlow()
+    private val moviePreferenceVersion = MutableStateFlow(0)
+
+    val showMovies: Flow<Boolean> = combine(
+        ProfileRepository.state.map { it.activeProfile?.profileIndex ?: ProfileRepository.activeProfileId }.distinctUntilChanged(),
+        moviePreferenceVersion,
+    ) { profileId, _ -> CalendarStorage.loadShowMovies(profileId) }.distinctUntilChanged()
+
+    fun setShowMovies(value: Boolean) {
+        val profileId = ProfileRepository.state.value.activeProfile?.profileIndex ?: ProfileRepository.activeProfileId
+        CalendarStorage.saveShowMovies(profileId, value)
+        moviePreferenceVersion.update { it + 1 }
+    }
 
     private val syncScope: Flow<SyncScope> = combine(
         AuthRepository.state,
@@ -205,14 +218,38 @@ object CalendarRepository {
         WatchProgressRepository.uiState.map { it.entries }.distinctUntilChanged(),
     ) { watchedKeys, entries -> CalendarWatched(watchedKeys, completedCalendarEpisodes(entries)) }
 
+    private data class MovieResults(val movies: List<CalendarMovie> = emptyList(), val loading: Boolean = false)
+
+    private val movies: Flow<MovieResults> = combine(
+        LibraryRepository.uiState.map { it.items }.distinctUntilChanged(),
+        showMovies,
+    ) { library, enabled -> calendarMovieCandidates(library, enabled) }
+        .distinctUntilChanged()
+        .flatMapLatest { candidates ->
+            flow {
+                emit(MovieResults(loading = candidates.isNotEmpty()))
+                var latest = emptyList<CalendarMovie>()
+                fetchCalendarMovies(candidates, fetchDate = { item ->
+                    TmdbMetadataService.fetchTheatricalReleaseDate(item.tmdbId?.toString() ?: item.id, item.imdbId)
+                }) {
+                    latest = it
+                    emit(MovieResults(it, loading = true))
+                }
+                emit(MovieResults(latest))
+            }
+        }
+
     val uiState: StateFlow<CalendarUiState> = combine(
         series,
         isRefreshing,
         completedRefreshes,
         artwork,
-        watched,
-    ) { series, refreshing, completed, artwork, watched ->
-        buildCalendarUiState(series, calendarToday(), refreshing, completed > 0, artwork, watched::contains)
+        combine(watched, movies) { watched, movies -> watched to movies },
+    ) { series, refreshing, completed, artwork, (watched, movieResults) ->
+        buildCalendarUiState(
+            series, calendarToday(), refreshing || movieResults.loading, completed > 0,
+            artwork, watched::contains, movieResults.movies,
+        )
     }.distinctUntilChanged()
         .stateIn(
             scope,
