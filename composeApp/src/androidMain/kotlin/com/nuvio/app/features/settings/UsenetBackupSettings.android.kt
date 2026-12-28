@@ -76,9 +76,12 @@ internal actual fun UsenetBackupSettings(isTablet: Boolean, enabled: Boolean) {
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val encrypted = pendingEncrypted
         pendingEncrypted = null
-        if (uri != null && encrypted == null) {
+        if (uri == null) {
+            busy = false
             status = interrupted
-        } else if (uri != null && encrypted != null) {
+        } else if (encrypted == null) {
+            status = interrupted
+        } else {
             busy = true
             scope.launch {
                 try {
@@ -107,6 +110,8 @@ internal actual fun UsenetBackupSettings(isTablet: Boolean, enabled: Boolean) {
             pendingState = null
             pendingRevision = null
             pendingProfile = null
+            busy = false
+            status = interrupted
         }
     }
 
