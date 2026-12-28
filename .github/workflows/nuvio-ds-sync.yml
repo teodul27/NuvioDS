@@ -573,7 +573,7 @@ jobs:
           "$tools/apksigner" sign --ks ~/.android/debug.keystore --ks-key-alias androiddebugkey \
             --ks-pass pass:android --key-pass pass:android --out "$signed" "${apks[0]}"
           echo "Verifying the signed APK."
-          if ! "$tools/apksigner" verify --print-certs "$signed" > "$RUNNER_TEMP/new-signature"; then
+          if ! "$tools/apksigner" verify --print-certs "$signed" > "$RUNNER_TEMP/new-signature" 2>&1; then
             cat "$RUNNER_TEMP/new-signature" >&2
             echo "::error::New APK signature verification failed."
             exit 1
@@ -599,14 +599,21 @@ jobs:
             --pattern "$reference_asset" --dir "$RUNNER_TEMP/reference"
           old="$RUNNER_TEMP/reference/$reference_asset"
           echo "Verifying the published reference APK."
-          if ! "$tools/apksigner" verify --print-certs "$old" > "$RUNNER_TEMP/old-signature"; then
+          if ! "$tools/apksigner" verify --print-certs "$old" > "$RUNNER_TEMP/old-signature" 2>&1; then
             cat "$RUNNER_TEMP/old-signature" >&2
             echo "::error::Reference APK signature verification failed."
             exit 1
           fi
-          new_certs="$(awk -F': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $2}' "$RUNNER_TEMP/new-signature" | sort -u)"
-          old_certs="$(awk -F': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $2}' "$RUNNER_TEMP/old-signature" | sort -u)"
-          [[ -n "$new_certs" && -n "$old_certs" ]] || { echo "::error::Missing APK signing certificate"; exit 1; }
+          new_certs="$(grep -E 'Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature" | sed 's/.*digest: *//' | sort -u || true)"
+          old_certs="$(grep -E 'Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature" | sed 's/.*digest: *//' | sort -u || true)"
+          if [[ -z "$new_certs" || -z "$old_certs" ]]; then
+            echo "New APK signer output:"
+            cat "$RUNNER_TEMP/new-signature"
+            echo "Reference APK signer output:"
+            cat "$RUNNER_TEMP/old-signature"
+            echo "::error::Missing APK signing certificate."
+            exit 1
+          fi
           [[ "$(printf '%s\n' "$new_certs" | wc -l)" == 1 &&
              "$(printf '%s\n' "$old_certs" | wc -l)" == 1 ]] || { echo "::error::Expected exactly one distinct APK signing certificate"; exit 1; }
           if [[ "$new_certs" != "$old_certs" ]]; then
