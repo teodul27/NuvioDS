@@ -32,15 +32,20 @@ internal data class GitHubAssetDto(
 internal class NoChannelReleaseException : IllegalStateException()
 
 internal object AppUpdaterRepository {
+    private const val OFFICIAL_REPOSITORY = "NuvioMedia/NuvioMobile"
+    private const val NUVIO_DS_REPOSITORY = "teodul27/NuvioDS"
+    private val buildCodePattern = Regex("build-(\\d+)", RegexOption.IGNORE_CASE)
+
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
     }
 
     suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
+        val repository = repositoryName(AppUpdaterPlatform.isNuvioDsBuild)
         val response = httpRequestRaw(
             method = "GET",
-            url = "https://api.github.com/repos/NuvioMedia/NuvioMobile/${releasePath(channel)}",
+            url = "https://api.github.com/repos/$repository/${releasePath(channel)}",
             headers = mapOf(
                 "Accept" to "application/vnd.github+json",
                 "User-Agent" to "NuvioMobile",
@@ -52,7 +57,12 @@ internal object AppUpdaterRepository {
         if (response.status !in 200..299) {
             error(getString(Res.string.updates_github_api_error, response.status))
         }
-        selectUpdate(response.body, channel, AppUpdaterPlatform.getSupportedAbis())
+        selectUpdate(
+            response.body,
+            channel,
+            AppUpdaterPlatform.getSupportedAbis(),
+            isNuvioDsBuild = AppUpdaterPlatform.isNuvioDsBuild,
+        )
             ?: throw NoChannelReleaseException()
     }
 
@@ -61,27 +71,50 @@ internal object AppUpdaterRepository {
         UpdateChannel.BETA -> "releases?per_page=100"
     }
 
+    internal fun repositoryName(isNuvioDsBuild: Boolean): String =
+        if (isNuvioDsBuild) NUVIO_DS_REPOSITORY else OFFICIAL_REPOSITORY
+
     internal fun selectUpdate(
         responseBody: String,
         channel: UpdateChannel,
         supportedAbis: List<String>,
+        isNuvioDsBuild: Boolean = false,
     ): AppUpdate? {
         val releases = when (channel) {
             UpdateChannel.STABLE -> listOf(json.decodeFromString<GitHubReleaseDto>(responseBody))
             UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
         }
-        return ReleaseSelector.eligibleReleases(releases, channel).firstNotNullOfOrNull { release ->
-            val asset = chooseBestApkAsset(release.assets, supportedAbis) ?: return@firstNotNullOfOrNull null
+        val eligibleReleases = ReleaseSelector.eligibleReleases(releases, channel)
+        val orderedReleases = if (isNuvioDsBuild) {
+            val buildReleases = eligibleReleases
+                .filter { release -> release.assets.any { assetBuildCode(it) != null } }
+                .sortedByDescending { release ->
+                    release.assets.mapNotNull(::assetBuildCode).maxOrNull()
+                }
+            buildReleases + eligibleReleases.filterNot { release ->
+                release.assets.any { assetBuildCode(it) != null }
+            }
+        } else {
+            eligibleReleases
+        }
+        return orderedReleases.firstNotNullOfOrNull { release ->
+            val asset = chooseBestApkAsset(
+                release.assets,
+                supportedAbis,
+                preferNewestBuild = isNuvioDsBuild,
+            ) ?: return@firstNotNullOfOrNull null
             val tag = release.tagName?.takeIf { VersionUtils.parse(it) != null }
                 ?: release.name.orEmpty()
+            val buildCode = assetBuildCode(asset).takeIf { isNuvioDsBuild }
             AppUpdate(
-                tag = tag,
+                tag = buildCode?.let { "$tag+build.$it" } ?: tag,
                 title = release.name?.takeIf { it.isNotBlank() } ?: tag,
                 notes = release.body.orEmpty(),
                 releaseUrl = release.htmlUrl,
                 assetName = asset.name,
                 assetUrl = asset.browserDownloadUrl,
                 assetSizeBytes = asset.size,
+                buildCode = buildCode,
             )
         }
     }
@@ -89,10 +122,21 @@ internal object AppUpdaterRepository {
     private fun chooseBestApkAsset(
         assets: List<GitHubAssetDto>,
         supportedAbis: List<String>,
+        preferNewestBuild: Boolean,
     ): GitHubAssetDto? {
-        val apkAssets = assets.filter { asset ->
+        val allApkAssets = assets.filter { asset ->
             asset.name.endsWith(".apk", ignoreCase = true) ||
                 asset.contentType == "application/vnd.android.package-archive"
+        }
+        val newestBuildCode = if (preferNewestBuild) {
+            allApkAssets.mapNotNull(::assetBuildCode).maxOrNull()
+        } else {
+            null
+        }
+        val apkAssets = if (newestBuildCode == null) {
+            allApkAssets
+        } else {
+            allApkAssets.filter { assetBuildCode(it) == newestBuildCode }
         }
         for (abi in supportedAbis) {
             apkAssets.firstOrNull { it.name.contains(abi, ignoreCase = true) }?.let { return it }
@@ -102,4 +146,7 @@ internal object AppUpdaterRepository {
             name.contains("universal") || name.contains("all")
         } ?: apkAssets.firstOrNull()
     }
+
+    private fun assetBuildCode(asset: GitHubAssetDto): Long? =
+        buildCodePattern.find(asset.name)?.groupValues?.getOrNull(1)?.toLongOrNull()
 }

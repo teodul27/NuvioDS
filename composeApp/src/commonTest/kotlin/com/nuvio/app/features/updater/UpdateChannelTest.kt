@@ -20,6 +20,12 @@ class UpdateChannelTest {
     }
 
     @Test
+    fun nuvioDsBuildsDefaultToBetaRegardlessOfVersionSuffix() {
+        assertEquals(UpdateChannel.BETA, defaultUpdateChannel("1.1.0", isNuvioDsBuild = true))
+        assertEquals(UpdateChannel.STABLE, defaultUpdateChannel("1.1.0", isNuvioDsBuild = false))
+    }
+
+    @Test
     fun savedChannelsAreCaseInsensitive() {
         assertEquals(UpdateChannel.STABLE, UpdateChannel.fromStoredValue("stable"))
         assertEquals(UpdateChannel.BETA, UpdateChannel.fromStoredValue("BETA"))
