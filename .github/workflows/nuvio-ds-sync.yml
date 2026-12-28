@@ -546,9 +546,15 @@ jobs:
           set -euo pipefail
           [[ -n "$DEBUG_KEYSTORE_BASE64" ]] || { echo "::error::Missing DEBUG_KEYSTORE_BASE64"; exit 1; }
           mkdir -p ~/.android
-          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          if ! printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > ~/.android/debug.keystore; then
+            echo "::error::DEBUG_KEYSTORE_BASE64 is not valid Base64."
+            exit 1
+          fi
           chmod 600 ~/.android/debug.keystore
-          keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey >/dev/null
+          if ! keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey >/dev/null; then
+            echo "::error::The secret is not a debug keystore with the expected password and alias."
+            exit 1
+          fi
 
       - name: Verify APK compatibility with the last published build
         id: apk
