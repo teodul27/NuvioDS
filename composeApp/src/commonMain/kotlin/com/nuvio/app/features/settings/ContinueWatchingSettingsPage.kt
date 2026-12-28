@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -32,11 +33,15 @@ import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.DialogOption
 import com.nuvio.app.core.ui.DialogSurface
 import com.nuvio.app.features.home.components.ContinueWatchingStylePreview
+import com.nuvio.app.features.calendar.CalendarRepository
 import com.nuvio.app.features.watchprogress.ContinueWatchingClickAction
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
 import com.nuvio.app.features.watchprogress.ContinueWatchingSectionStyle
 import com.nuvio.app.features.watchprogress.ContinueWatchingSortMode
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.calendar_title
+import nuvio.composeapp.generated.resources.calendar_show_movies
+import nuvio.composeapp.generated.resources.calendar_show_movies_description
 import nuvio.composeapp.generated.resources.settings_continue_watching_click_action_description
 import nuvio.composeapp.generated.resources.settings_continue_watching_click_action_details
 import nuvio.composeapp.generated.resources.settings_continue_watching_click_action_details_desc
@@ -96,6 +101,20 @@ internal fun LazyListScope.continueWatchingSettingsContent(
     sortMode: ContinueWatchingSortMode,
     clickAction: ContinueWatchingClickAction,
 ) {
+    item {
+        val showMovies by CalendarRepository.showMovies.collectAsStateWithLifecycle(initialValue = true)
+        SettingsSection(title = stringResource(Res.string.calendar_title), isTablet = isTablet) {
+            SettingsGroup(isTablet = isTablet) {
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.calendar_show_movies),
+                    description = stringResource(Res.string.calendar_show_movies_description),
+                    checked = showMovies,
+                    isTablet = isTablet,
+                    onCheckedChange = CalendarRepository::setShowMovies,
+                )
+            }
+        }
+    }
     item {
         SettingsSection(
             title = stringResource(Res.string.settings_continue_watching_section_visibility),

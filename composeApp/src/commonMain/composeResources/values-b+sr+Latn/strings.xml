@@ -2488,9 +2488,17 @@
     <string name="addons_tracking_consent_title">Dodatak za praćenje</string>
     <string name="auth_notice_signed_out">Odjavljeni ste iz Nuvio-a. Prijavite se ponovo.</string>
     <string name="calendar_aired">Emitovano</string>
-    <string name="calendar_day_empty">Nema emisija</string>
-    <string name="calendar_empty_subtitle">Nove epizode serija iz vaše biblioteke i serije koje pratite pojavljuju se ovde</string>
-    <string name="calendar_empty_title">Nema predstojećih epizoda</string>
+    <string name="calendar_day_empty">Nema događaja</string>
+    <string name="calendar_empty_subtitle">Ovde se prikazuju epizode serija koje pratite i bioskopske premijere filmova iz vaše biblioteke</string>
+    <string name="calendar_empty_title">Nema predstojećih događaja</string>
+    <string name="calendar_show_movies">Prikaži filmove u kalendaru</string>
+    <string name="calendar_show_movies_description">Prikaži datume bioskopskih premijera filmova iz vaše biblioteke</string>
+    <string name="calendar_movie_theatrical">Film · Bioskopska premijera</string>
+    <plurals name="calendar_event_count">
+        <item quantity="one">%1$d događaj</item>
+        <item quantity="few">%1$d događaja</item>
+        <item quantity="other">%1$d događaja</item>
+    </plurals>
     <string name="calendar_next_airing">Sledeće: %1$s</string>
     <plurals name="calendar_episode_count">
         <item quantity="one">%1$d epizoda</item>

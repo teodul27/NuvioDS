@@ -109,7 +109,7 @@ class CalendarDaysTest {
     @Test
     fun watchedEpisodesAreTrackedOnlyWhileBlurIsOn() {
         val series = listOf(series("tt1", poster = null, episode(1, "2026-11-25"), episode(2, "2026-11-26")))
-        val isWatched: (CalendarEntry) -> Boolean = { it.episode.episode == 1 }
+        val isWatched: (CalendarEntry) -> Boolean = { it.episode?.episode == 1 }
 
         val blurred = buildCalendarUiState(
             series = series,

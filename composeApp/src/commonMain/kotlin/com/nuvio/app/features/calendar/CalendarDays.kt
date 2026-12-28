@@ -6,6 +6,7 @@ import com.nuvio.app.core.time.isoDateFromEpochDay
 import com.nuvio.app.core.time.isoEpochDay
 import com.nuvio.app.core.time.parseEpisodeReleaseEpochMs
 import com.nuvio.app.core.time.parseEpisodeReleaseLocalDate
+import com.nuvio.app.core.time.parseIsoCalendarDate
 
 internal const val CALENDAR_PAST_DAYS = 7L
 internal const val CALENDAR_FUTURE_DAYS = 120L
@@ -24,8 +25,16 @@ data class CalendarEntry(
     val name: String,
     val poster: String?,
     val background: String?,
-    val episode: CalendarEpisode,
+    val episode: CalendarEpisode?,
     val releasedAt: Long,
+)
+
+data class CalendarMovie(
+    val contentId: String,
+    val name: String,
+    val poster: String?,
+    val background: String?,
+    val releaseDate: String,
 )
 
 @Immutable
@@ -100,9 +109,10 @@ internal fun buildCalendarUiState(
     hasRefreshed: Boolean,
     artwork: CalendarArtwork = CalendarArtwork(),
     isWatched: (CalendarEntry) -> Boolean = { false },
+    movies: List<CalendarMovie> = emptyList(),
 ): CalendarUiState {
     val firstMonth = CalendarMonth.of(today).plus(-1)
-    val allDays = buildCalendarDays(series, firstMonth.firstDay, today + CALENDAR_FUTURE_DAYS)
+    val allDays = buildCalendarDays(series, firstMonth.firstDay, today + CALENDAR_FUTURE_DAYS, movies)
     val watchedKeys = if (artwork.blurUnwatchedEpisodes) {
         allDays.flatMap { it.entries }.filter(isWatched).mapTo(HashSet()) { it.key }
     } else {
@@ -126,7 +136,7 @@ internal fun buildCalendarUiState(
     )
 }
 
-internal fun buildCalendarDays(series: List<CalendarSeries>, from: Long, to: Long): List<CalendarDay> {
+internal fun buildCalendarDays(series: List<CalendarSeries>, from: Long, to: Long, movies: List<CalendarMovie> = emptyList()): List<CalendarDay> {
     val buckets = HashMap<Long, MutableList<CalendarEntry>>()
     val seen = HashSet<String>()
     for (show in series) {
@@ -148,14 +158,29 @@ internal fun buildCalendarDays(series: List<CalendarSeries>, from: Long, to: Lon
             )
         }
     }
+    for (movie in movies.distinctBy { it.contentId }) {
+        val date = parseIsoCalendarDate(movie.releaseDate) ?: continue
+        val epochDay = isoEpochDay(date)
+        if (epochDay !in from..to) continue
+        buckets.getOrPut(epochDay) { ArrayList() } += CalendarEntry(
+            key = "movie|${movie.contentId}",
+            contentId = movie.contentId,
+            contentType = "movie",
+            name = movie.name.ifBlank { movie.contentId },
+            poster = movie.poster,
+            background = movie.background,
+            episode = null,
+            releasedAt = epochDay * CALENDAR_DAY_MS,
+        )
+    }
     return buckets.entries.sortedBy { it.key }.map { (epochDay, entries) ->
         CalendarDay(
             epochDay = epochDay,
             entries = entries.sortedWith(
                 compareBy<CalendarEntry> { it.releasedAt }
                     .thenBy { it.name.lowercase() }
-                    .thenBy { it.episode.season }
-                    .thenBy { it.episode.episode },
+                    .thenBy { it.episode?.season ?: 0 }
+                    .thenBy { it.episode?.episode ?: 0 },
             ),
         )
     }

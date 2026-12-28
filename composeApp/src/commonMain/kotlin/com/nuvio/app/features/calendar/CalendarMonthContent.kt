@@ -22,6 +22,7 @@ import com.nuvio.app.core.ui.nuvio
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.calendar_day_empty
 import nuvio.composeapp.generated.resources.calendar_episode_count
+import nuvio.composeapp.generated.resources.calendar_event_count
 import nuvio.composeapp.generated.resources.calendar_next_airing
 import nuvio.composeapp.generated.resources.calendar_updating
 import org.jetbrains.compose.resources.pluralStringResource
@@ -40,6 +41,7 @@ internal fun LazyListScope.calendarMonthContent(
             epochDay = selectedDay,
             today = state.today,
             count = entries.size,
+            hasMovies = entries.any { it.episode == null },
             isRefreshing = state.isRefreshing,
         )
     }
@@ -100,10 +102,12 @@ internal fun DayList(
 }
 
 @Composable
-private fun DayHeader(epochDay: Long, today: Long, count: Int, isRefreshing: Boolean) {
+private fun DayHeader(epochDay: Long, today: Long, count: Int, hasMovies: Boolean, isRefreshing: Boolean) {
     val colors = MaterialTheme.nuvio.colors
     val countText = when {
-        count > 0 -> pluralStringResource(Res.plurals.calendar_episode_count, count, count)
+        count > 0 -> pluralStringResource(
+            if (hasMovies) Res.plurals.calendar_event_count else Res.plurals.calendar_episode_count, count, count,
+        )
         isRefreshing -> stringResource(Res.string.calendar_updating)
         else -> stringResource(Res.string.calendar_day_empty)
     }

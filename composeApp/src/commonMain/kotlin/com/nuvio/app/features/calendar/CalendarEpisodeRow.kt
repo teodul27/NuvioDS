@@ -35,6 +35,7 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.calendar_aired
 import nuvio.composeapp.generated.resources.calendar_premiere
 import nuvio.composeapp.generated.resources.calendar_upcoming
+import nuvio.composeapp.generated.resources.calendar_movie_theatrical
 import nuvio.composeapp.generated.resources.cw_new_season
 import org.jetbrains.compose.resources.stringResource
 
@@ -80,25 +81,25 @@ internal fun CalendarEpisodeRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = episodeLine(entry),
+                text = entry.episode?.let { episodeLine(it) } ?: stringResource(Res.string.calendar_movie_theatrical),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            EpisodeStatus(entry, todayIso)
+            if (entry.episode != null) EpisodeStatus(entry, todayIso)
         }
     }
 }
 
 internal fun CalendarEntry.artworkUrl(useEpisodeThumbnails: Boolean): String? = if (useEpisodeThumbnails) {
-    episode.thumbnail ?: background ?: poster
+    episode?.thumbnail ?: background ?: poster
 } else {
-    background ?: poster ?: episode.thumbnail
+    background ?: poster ?: episode?.thumbnail
 }
 
 internal fun CalendarEntry.blursArtwork(url: String?, blurUnwatched: Boolean): Boolean {
-    val thumbnail = episode.thumbnail
+    val thumbnail = episode?.thumbnail
     return blurUnwatched && thumbnail != null && url == thumbnail && thumbnail != background && thumbnail != poster
 }
 
@@ -126,24 +127,25 @@ internal fun EpisodeStatus(
     showAired: Boolean = true,
 ) {
     val colors = MaterialTheme.nuvio.colors
+    val episode = entry.episode ?: return
     val hasAired = entry.releasedAt <= EpisodeReleaseDatePlatform.nowEpochMs()
     val (text, background, content) = when {
-        entry.episode.episode == 1 && entry.episode.season == 1 -> Triple(
+        episode.episode == 1 && episode.season == 1 -> Triple(
             stringResource(Res.string.calendar_premiere),
             ContinueWatchingPremiereBadgeColor,
             Color.White,
         )
-        entry.episode.episode == 1 -> Triple(
+        episode.episode == 1 -> Triple(
             if (hasAired) {
                 stringResource(Res.string.cw_new_season)
             } else {
-                computeAirDateBadgeText(entry.episode.released, todayIso) ?: stringResource(Res.string.calendar_upcoming)
+                computeAirDateBadgeText(episode.released, todayIso) ?: stringResource(Res.string.calendar_upcoming)
             },
             ContinueWatchingNewSeasonBadgeColor,
             Color.White,
         )
         !hasAired -> Triple(
-            computeAirDateBadgeText(entry.episode.released, todayIso) ?: stringResource(Res.string.calendar_upcoming),
+            computeAirDateBadgeText(episode.released, todayIso) ?: stringResource(Res.string.calendar_upcoming),
             colors.surfaceCard,
             colors.textPrimary,
         )
@@ -162,8 +164,8 @@ internal fun EpisodeStatus(
     )
 }
 
-private fun episodeLine(entry: CalendarEntry): String {
-    val code = localizedSeasonEpisodeCode(entry.episode.season, entry.episode.episode).orEmpty()
-    val title = entry.episode.title
+private fun episodeLine(episode: CalendarEpisode): String {
+    val code = localizedSeasonEpisodeCode(episode.season, episode.episode).orEmpty()
+    val title = episode.title
     return if (title.isNullOrBlank()) code else "$code · $title"
 }
