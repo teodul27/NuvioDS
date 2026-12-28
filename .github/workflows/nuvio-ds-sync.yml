@@ -6,7 +6,7 @@ on:
       skip_sync:
         description: 'Preskoči sync (samo build APK)'
         required: false
-        default: 'false'
+        default: 'true'
         type: boolean
       ds_patches:
         description: 'Nivo DS patcheva'
@@ -16,8 +16,6 @@ on:
         options:
           - none      # samo DS template (poznato dobro stanje)
           - runtime   # template + stream.duration za ugrađeni Usenet
-  schedule:
-    - cron: '30 4 * * *'   # svaki dan u 04:30 UTC — runtime nivo
 
 permissions:
   contents: write
@@ -35,6 +33,11 @@ jobs:
     env:
       DS_PATCHES: ${{ inputs.ds_patches || 'runtime' }}
     steps:
+      - name: Protect fork changes
+        if: inputs.skip_sync != true
+        run: |
+          echo "::error::Automatski reset na upstream je isključen jer bi mogao izbrisati izmjene ovog forka. Pokrenite samo build uz skip_sync=true."
+          exit 1
       - name: Check out fork
         uses: actions/checkout@v6
         with:

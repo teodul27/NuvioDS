@@ -45,6 +45,15 @@ class MetaDetailsRepositoryTest {
     }
 
     @Test
+    fun keepsMetadataWhenEnrichmentTakesLongerThanFetchTimeout() = runTest {
+        val result = MetaDetailsRepository.resolveMetaFromManifests("movie", listOf(1)) {
+            delay(6_000)
+            preferred.copy(type = "movie")
+        }
+        assertEquals("Localized", result?.name)
+    }
+
+    @Test
     fun combinesSeriesMetadataAndEpisodeDataFromDifferentProviders() = runTest {
         val result = MetaDetailsRepository.resolveMetaFromManifests("series", listOf(1, 2)) {
             if (it == 1) {

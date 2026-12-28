@@ -222,9 +222,7 @@ object MetaDetailsRepository {
         val manifests = findReadyMetaManifests(type = type, id = metaLookupId)
 
         val meta = resolveMetaFromManifests(type, manifests) { manifest ->
-            withTimeoutOrNull(FETCH_TIMEOUT_MS) {
-                tryFetchMeta(manifest, type, metaLookupId, includeMdbList = false)
-            }
+            tryFetchMeta(manifest, type, metaLookupId, includeMdbList = false)
         }
 
         return (meta ?: tryFetchTmdbFallbackMeta(type = type, id = id))?.also { result ->
@@ -286,7 +284,7 @@ object MetaDetailsRepository {
         return try {
             TmdbSettingsRepository.ensureLoaded()
             log.d { "Fetching meta from: $url" }
-            val payload = fetchAddonResponseText(url)
+            val payload = withTimeoutOrNull(FETCH_TIMEOUT_MS) { fetchAddonResponseText(url) } ?: return null
             log.d { "Raw payload length=${payload.length}, first 500 chars: ${payload.take(500)}" }
             val result = MetaDetailsParser.parse(payload)
             val tmdbEnriched = withTimeoutOrNull(TMDB_ENRICH_TIMEOUT_MS) {
@@ -583,7 +581,7 @@ object MetaDetailsRepository {
         val jobs = manifests.mapIndexed { index, manifest ->
             launch {
                 val meta = try {
-                    withTimeoutOrNull(FETCH_TIMEOUT_MS) { fetchMeta(manifest) }
+                    fetchMeta(manifest)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {

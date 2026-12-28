@@ -534,7 +534,7 @@
     <string name="compose_settings_root_downloads_title">Preuzimanja</string>
     <string name="compose_settings_root_general_section">OPĆENITO</string>
     <string name="compose_settings_root_integrations_description">Upravljajte dostupnim integracijama</string>
-    <string name="compose_settings_root_notifications_description">Upravljajte upozorenjima o izlasku epizoda i pošaljite probnu obaveštenje.</string>
+    <string name="compose_settings_root_notifications_description">Upravljajte upozorenjima o izlasku epizoda i pošaljite probno obaveštenje.</string>
     <string name="compose_settings_root_privacy_policy_description">Saznajte kako Nuvio postupa s vašim podacima</string>
     <string name="compose_settings_root_streams_description">Prikaz rezultata streama i pravila za oznake URL-a.</string>
     <string name="compose_settings_root_switch_profile_description">Prebacite se na drugi profil.</string>
@@ -672,9 +672,9 @@
     <string name="settings_appearance_app_icon_sheet_title">izaberite ikonu aplikacije</string>
     <string name="settings_appearance_app_language">Jezik aplikacije</string>
     <string name="settings_appearance_app_language_device">Jezik uređaja</string>
-    <string name="settings_appearance_app_language_sheet_title">izaberite jezik</string>
-    <string name="settings_appearance_app_language_restart_title">Potrebno ponovno pokretanje</string>
-    <string name="settings_appearance_app_language_restart_message">Zatvorite i ponovno otvorite aplikaciju kako biste ažurirali izgled za ovaj jezik.</string>
+    <string name="settings_appearance_app_language_sheet_title">Izaberite jezik</string>
+    <string name="settings_appearance_app_language_restart_title">Potrebno je ponovno pokretanje</string>
+    <string name="settings_appearance_app_language_restart_message">Zatvorite i ponovo otvorite aplikaciju da biste ažurirali izgled za ovaj jezik.</string>
     <string name="settings_appearance_nav_bar_style">Navigacijska traka</string>
     <string name="settings_appearance_nav_bar_style_sheet_title">Stil navigacijske trake</string>
     <string name="settings_nav_bar_glow">Sjaj stakla</string>
@@ -996,11 +996,11 @@
     <string name="settings_notifications_scheduled_count">%1$d upozorenja o izlasku trenutačno je zakazano na ovom uređaju.</string>
     <string name="settings_notifications_section_alerts">UPOZORENJA</string>
     <string name="settings_notifications_section_test">TESTIRANJE</string>
-    <string name="settings_notifications_send_test">Pošalji probnu obaveštenje</string>
+    <string name="settings_notifications_send_test">Pošalji probno obaveštenje</string>
     <string name="settings_notifications_sending_test">Slanje probnog obaveštenja...</string>
-    <string name="settings_notifications_test_for_title">Pošaljite lokalnu probnu obaveštenje za %1$s.</string>
+    <string name="settings_notifications_test_for_title">Pošaljite lokalno probno obaveštenje za %1$s.</string>
     <string name="settings_notifications_test_requires_saved_show">Prvo sačuvajte seriju u svoju biblioteku da biste testirali obaveštenje.</string>
-    <string name="settings_notifications_test_title">Probna obaveštenje</string>
+    <string name="settings_notifications_test_title">Probno obaveštenje</string>
     <string name="community_section_title">Zajednica</string>
     <string name="community_section_description">Upoznajte ljude koji stvaraju i podržavaju Nuvio na mobilnim uređajima, televizorima i webu.</string>
     <string name="community_membership_title">Nuvio članstvo podupiratelja</string>
@@ -1771,7 +1771,7 @@
     <string name="notifications_channel_episode_releases_description">Obavještava kada izađe nova epizoda sačuvane serije.</string>
     <string name="notifications_test_preview_body">Pretpregled upozorenja o izlasku epizode.</string>
     <string name="notifications_test_send_failed">Slanje probnog obaveštenja nije uspelo.</string>
-    <string name="notifications_test_sent_for">Probna obaveštenje poslana za %1$s.</string>
+    <string name="notifications_test_sent_for">Probno obaveštenje poslato za %1$s.</string>
     <string name="player_unable_to_play_stream">Nije moguće reproducirati ovaj stream.</string>
     <string name="player_error_stream_expired">Poveznica streama je istekla. Isprobaj drugi izvor.</string>
     <string name="player_error_stream_removed">Poveznica streama je istekla ili je uklonjena. Isprobaj drugi izvor.</string>

@@ -64,6 +64,7 @@ internal actual fun UsenetBackupSettings(isTablet: Boolean, enabled: Boolean) {
     val decryptFailed = stringResource(Res.string.usenet_backup_decrypt_failed)
     val restoreFailed = stringResource(Res.string.usenet_backup_restore_failed)
     val rollbackFailed = stringResource(Res.string.usenet_backup_rollback_failed)
+    val interrupted = stringResource(Res.string.usenet_backup_interrupted)
 
     fun clearDialog() {
         action = null
@@ -75,7 +76,9 @@ internal actual fun UsenetBackupSettings(isTablet: Boolean, enabled: Boolean) {
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val encrypted = pendingEncrypted
         pendingEncrypted = null
-        if (uri != null && encrypted != null) {
+        if (uri != null && encrypted == null) {
+            status = interrupted
+        } else if (uri != null && encrypted != null) {
             busy = true
             scope.launch {
                 try {
@@ -94,7 +97,10 @@ internal actual fun UsenetBackupSettings(isTablet: Boolean, enabled: Boolean) {
         }
     }
     val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
+        if (uri != null && (pendingState == null || pendingRevision == null)) {
+            pendingProfile = null
+            status = interrupted
+        } else if (uri != null) {
             pendingFile = uri
             action = BackupAction.IMPORT
         } else {
