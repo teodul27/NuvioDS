@@ -8,6 +8,11 @@ on:
         required: false
         default: true
         type: boolean
+      allow_new_signing_key:
+        description: 'Allow a new key only for the first DS beta release'
+        required: false
+        default: false
+        type: boolean
   schedule:
     - cron: '30 4 * * *'
 
@@ -573,10 +578,26 @@ jobs:
             echo "::error::New APK signature verification failed."
             exit 1
           fi
-          echo "Downloading the published reference APK."
-          gh release download v1.1.0-debug --repo "$GITHUB_REPOSITORY" \
-            --pattern androidApp-full-debug-build-173.apk --dir "$RUNNER_TEMP"
-          old="$RUNNER_TEMP/androidApp-full-debug-build-173.apk"
+          echo "Finding the published reference APK."
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          reference="$(jq -r '[add[] | select(.draft == false and .prerelease == true and
+            (.tag_name | test("^v?[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[0-9]+\\.ds\\.[0-9]+$"))) |
+            select(.published_at != null)] | sort_by(.published_at) | last | .tag_name // ""' "$RUNNER_TEMP/releases.json")"
+          if [[ -z "$reference" ]]; then
+            reference=v1.1.0-debug
+            reference_asset=androidApp-full-debug-build-173.apk
+            bootstrap=true
+          else
+            reference_asset="$(jq -er --arg tag "$reference" '[add[] | select(.tag_name == $tag) |
+              .assets[] | select(.name | endswith(".apk")) | .name] |
+              if length == 1 then .[0] else error("Expected exactly one reference APK") end' "$RUNNER_TEMP/releases.json")"
+            [[ "$reference_asset" =~ ^[A-Za-z0-9._-]+[.]apk$ ]] || { echo "::error::Invalid reference APK name"; exit 1; }
+            bootstrap=false
+          fi
+          mkdir -p "$RUNNER_TEMP/reference"
+          gh release download "$reference" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$reference_asset" --dir "$RUNNER_TEMP/reference"
+          old="$RUNNER_TEMP/reference/$reference_asset"
           echo "Verifying the published reference APK."
           if ! "$tools/apksigner" verify --print-certs "$old" > "$RUNNER_TEMP/old-signature"; then
             cat "$RUNNER_TEMP/old-signature" >&2
@@ -585,7 +606,16 @@ jobs:
           fi
           new_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature" || true)"
           old_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature" || true)"
-          [[ -n "$new_cert" && "$new_cert" == "$old_cert" ]] || { echo "::error::APK signing certificate differs from the published build"; exit 1; }
+          [[ "$(grep -cE '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature" || true)" == 1 &&
+             "$(grep -cE '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature" || true)" == 1 ]] || { echo "::error::Expected exactly one APK signer"; exit 1; }
+          [[ -n "$new_cert" && -n "$old_cert" ]] || { echo "::error::Missing APK signing certificate"; exit 1; }
+          if [[ "$new_cert" != "$old_cert" ]]; then
+            if [[ "$bootstrap" != true || "${{ github.event_name }}" != workflow_dispatch || "${{ inputs.allow_new_signing_key }}" != true ]]; then
+              echo "::error::APK signing certificate differs from the published build."
+              exit 1
+            fi
+            echo "::warning::First DS beta uses a new signing key; existing installations require replacement."
+          fi
           echo "Checking APK package and version metadata."
           new_info="$("$tools/aapt" dump badging "$signed" | sed -n '1p')"
           old_info="$("$tools/aapt" dump badging "$old" | sed -n '1p')"

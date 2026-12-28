@@ -8,11 +8,13 @@ workflow dispatch defaults to a dry run and does not publish.
 
 The build requires the existing Supabase configuration secrets and
 `DEBUG_KEYSTORE_BASE64`. The signing job requires the Android debug keystore
-with the `androiddebugkey` alias and standard Android debug passwords. It checks
-the signing certificate and version code against the previously published
-`v1.1.0-debug` build 173 before uploading or publishing the signed APK. If the
-key, baseline APK, required patches, or version checks fail, no release is
-published.
+with the `androiddebugkey` alias and standard Android debug passwords. For the
+first DS beta, it checks the APK against the previously published
+`v1.1.0-debug` build 173. A manual dispatch can explicitly allow a different
+signing key for that initial release; an APK signed with the new key cannot
+update the old installation. Later DS betas must match the signing certificate
+of the latest published DS beta. If the key, reference APK, required patches,
+or version checks fail, no release is published.
 
 Nuvio DS checks this repository's DS beta releases when the app opens and
 shows its update banner for newer versions. Download and installation require
