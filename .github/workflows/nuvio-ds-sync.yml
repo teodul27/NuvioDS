@@ -1,108 +1,87 @@
-name: Nuvio DS — Sync with upstream + build APK (v9 usenet duration, no watcher)
+name: Nuvio DS — Build official beta
 
 on:
   workflow_dispatch:
     inputs:
-      skip_sync:
-        description: 'Preskoči sync (samo build APK)'
+      dry_run:
+        description: 'Build without publishing a release'
         required: false
-        default: 'false'
+        default: true
         type: boolean
-      ds_patches:
-        description: 'Nivo DS patcheva'
-        required: true
-        default: 'runtime'
-        type: choice
-        options:
-          - none      # samo DS template (poznato dobro stanje)
-          - runtime   # template + stream.duration za ugrađeni Usenet
   schedule:
-    - cron: '30 4 * * *'   # svaki dan u 04:30 UTC — runtime nivo
+    - cron: '30 4 * * *'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: nuvio-ds-sync
   cancel-in-progress: false
 
 jobs:
-  sync:
-    name: Sync with upstream
+  beta:
+    name: Build and publish DS beta
     runs-on: ubuntu-latest
     outputs:
-      changed: ${{ steps.detect.outputs.changed }}
+      should_build: ${{ steps.strategy.outputs.sync }}
+      upstream_tag: ${{ steps.strategy.outputs.upstream_tag }}
+      ds_version: ${{ steps.strategy.outputs.ds_version }}
+      ds_tag: ${{ steps.strategy.outputs.ds_tag }}
+      version_code: ${{ steps.version.outputs.code }}
     env:
-      DS_PATCHES: ${{ inputs.ds_patches || 'runtime' }}
+      DS_PATCHES: runtime
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out fork
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - name: Configure git
-        run: |
-          git config user.name "nuvio-ds-sync-bot"
-          git config user.email "actions@github.com"
-
-      - name: Fetch upstream
-        run: |
-          git remote add upstream https://github.com/NuvioMedia/NuvioMobile.git || true
-          git fetch upstream main --no-tags
-          git fetch upstream cmp-rewrite --no-tags || true
-
-      - name: Determine sync strategy
+      - name: Find published upstream beta
         id: strategy
         run: |
-          UB=""
-          if git show-ref --verify --quiet refs/remotes/upstream/cmp-rewrite; then
-            UB=cmp-rewrite
-          elif git show-ref --verify --quiet refs/remotes/upstream/main; then
-            UB=main
-          else
-            echo "::error::Upstream branch not found (tried cmp-rewrite and main)."
+          set -euo pipefail
+          gh api 'repos/NuvioMedia/NuvioMobile/releases?per_page=100' > "$RUNNER_TEMP/upstream-releases.json"
+          tag="$(jq -er '[.[] | select(.draft == false and .prerelease == true and
+            (.tag_name | test("^[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[0-9]+$"))) |
+            select(.published_at != null)] | sort_by(.published_at) | last | .tag_name' "$RUNNER_TEMP/upstream-releases.json")"
+          ds_version="${tag}.ds.1"
+          ds_tag="v${ds_version}"
+          echo "upstream_tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "ds_version=$ds_version" >> "$GITHUB_OUTPUT"
+          echo "ds_tag=$ds_tag" >> "$GITHUB_OUTPUT"
+          if gh api -i "repos/${GITHUB_REPOSITORY}/releases/tags/${ds_tag}" > "$RUNNER_TEMP/existing-release" 2> "$RUNNER_TEMP/release-error"; then
+            if [[ "${{ inputs.dry_run }}" != "true" ]]; then
+              echo "Release ${ds_tag} already exists."
+              echo "sync=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          elif ! grep -Eq '^HTTP/[0-9.]+ 404' "$RUNNER_TEMP/existing-release"; then
+            cat "$RUNNER_TEMP/release-error" >&2
             exit 1
           fi
-          echo "upstream_branch=$UB" >> "$GITHUB_OUTPUT"
-          echo "Syncing from upstream/$UB — patch level: ${DS_PATCHES}"
-          if [[ "${{ inputs.skip_sync }}" == "true" ]]; then
-            echo "sync=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "sync=true" >> "$GITHUB_OUTPUT"
-          fi
+          echo "sync=true" >> "$GITHUB_OUTPUT"
 
-      - name: Back up fork-only files
+      - name: Check out the official beta tag
         if: steps.strategy.outputs.sync == 'true'
         run: |
-          rm -rf /tmp/forkonly
-          mkdir -p /tmp/forkonly
-          for f in .github/workflows/nuvio-ds-sync.yml .github/workflows/nuvio-ds-gen-keystore.yml .github/workflows/nuvio-ds-extract-supabase.yml README.md; do
-            if [[ -f "$f" ]]; then
-              mkdir -p "/tmp/forkonly/$(dirname "$f")"
-              cp "$f" "/tmp/forkonly/$f"
-            fi
-          done
-
-      - name: Sync — take upstream as base
-        if: steps.strategy.outputs.sync == 'true'
-        run: |
-          UB="${{ steps.strategy.outputs.upstream_branch }}"
-          if git diff --quiet HEAD "upstream/$UB"; then
-            echo "Fork is already identical to upstream/$UB."
-            git log -1 --format='HEAD is at %h %s'
-            exit 0
-          fi
-          git reset --hard "upstream/$UB"
-          git log -1 --format='New HEAD: %h %s'
-
-      - name: Restore fork-only files
-        if: steps.strategy.outputs.sync == 'true'
-        run: |
-          find /tmp/forkonly -type f | while read -r f; do
-            rel="${f#/tmp/forkonly/}"
-            mkdir -p "$(dirname "$rel")"
-            cp "$f" "$rel"
-          done
+          set -euo pipefail
+          git diff a0c3c417f9e158f8077fb9f2a5c59a0d9829d6ca HEAD -- \
+            androidApp/build.gradle.kts composeApp/build.gradle.kts \
+            composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/UpdateChannelSettings.kt \
+            composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdater.kt \
+            composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterRepository.kt \
+            composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/UpdatePreferences.kt \
+            composeApp/src/commonTest/kotlin/com/nuvio/app/features/updater/AppUpdaterRepositoryTest.kt \
+            composeApp/src/androidFullHostTest/kotlin/com/nuvio/app/features/updater/AppUpdaterControllerTest.kt \
+            composeApp/src/androidFullHostTest/kotlin/com/nuvio/app/features/updater/UpdatePreferencesTest.kt \
+            > "$RUNNER_TEMP/nuvio-ds-updater.patch"
+          [[ -s "$RUNNER_TEMP/nuvio-ds-updater.patch" ]] || { echo "::error::Missing DS updater patch"; exit 1; }
+          git fetch --no-tags https://github.com/NuvioMedia/NuvioMobile.git "refs/tags/${{ steps.strategy.outputs.upstream_tag }}"
+          git checkout --detach FETCH_HEAD
+          git apply --check "$RUNNER_TEMP/nuvio-ds-updater.patch"
+          git apply "$RUNNER_TEMP/nuvio-ds-updater.patch"
+          echo "Upstream commit: $(git rev-parse HEAD)"
 
       # ── DS template: original (bez markera i bez RT-NONE) ──
       - name: Re-apply DS custom template
@@ -451,61 +430,52 @@ jobs:
               print("WARN: DebridStreamPresentation.kt not found — revert skipped.")
           PYEOF
 
-      - name: Commit and push (if changed)
-        id: push
+      - name: Verify DS patches and calculate version
+        if: steps.strategy.outputs.sync == 'true'
+        id: version
         run: |
-          if [[ -n "$(git status --porcelain)" ]]; then
-            git add -A
-            git commit -m "Nuvio DS: sync (patch level: $DS_PATCHES, v9, $(date -u +%Y-%m-%d))" || true
-            git push --force-with-lease origin HEAD:"${{ github.ref_name }}"
-            echo "pushed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Nothing to commit — fork already up to date."
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          python3 <<'PYEOF'
+          import pathlib
+          required = {
+              "composeApp/src/commonMain/kotlin/com/nuvio/app/features/debrid/DebridStreamFormatterDefaults.kt": ["🔥4K UHD", "stream.duration"],
+              "composeApp/src/commonMain/kotlin/com/nuvio/app/features/usenet/UsenetResultValues.kt": ['"stream.duration" to DsRuntimeReader.runtimeSeconds()'],
+              "composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamsRepository.kt": ["DsRuntimeReader.note(videoId, season, episode)"],
+              "androidApp/build.gradle.kts": ["com.nuviods.debug"],
+          }
+          for name, markers in required.items():
+              content = pathlib.Path(name).read_text(encoding="utf-8")
+              for marker in markers:
+                  if marker not in content:
+                      raise SystemExit(f"Required DS patch missing from {name}: {marker}")
+          PYEOF
+          upstream_code="$(sed -n 's/^CURRENT_PROJECT_VERSION=//p' iosApp/Configuration/Version.xcconfig)"
+          [[ "$upstream_code" =~ ^[0-9]+$ ]] || { echo "Invalid upstream version code" >&2; exit 1; }
+          code=$((10#$upstream_code + 1000000))
+          (( code <= 2100000000 )) || { echo "Version code is too large" >&2; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/ds-releases.json"
+          previous="$(jq -r '[.[] | select(.draft == false) | .body // "" |
+            (capture("(?m)^NuvioDS-VersionCode: (?<code>[0-9]+)$")? | .code) |
+            select(. != null) | tonumber] | max // 0' "$RUNNER_TEMP/ds-releases.json")"
+          if (( code <= previous )); then
+            echo "::error::Version code ${code} is not newer than published code ${previous}."
+            exit 1
           fi
-
-      - name: Detect if anything changed
-        id: detect
-        run: |
-          if [[ "${{ steps.push.outputs.pushed }}" == "true" ]]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
-
-  build:
-    name: Build debug APK
-    needs: sync
-    if: needs.sync.outputs.changed == 'true' || inputs.skip_sync == true
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out latest synced state
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.ref_name }}
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java
+        if: steps.strategy.outputs.sync == 'true'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
 
       - name: Set up Gradle
+        if: steps.strategy.outputs.sync == 'true'
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Restore fixed debug keystore
-        env:
-          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
-        run: |
-          if [[ -n "$DEBUG_KEYSTORE_BASE64" ]]; then
-            mkdir -p ~/.android
-            echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
-            echo "Fixed debug keystore restored."
-          else
-            echo "WARN: secret DEBUG_KEYSTORE_BASE64 not set — using random debug signing."
-          fi
-
       - name: Prepare runtime properties
+        if: steps.strategy.outputs.sync == 'true'
         env:
           SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
@@ -531,12 +501,104 @@ jobs:
           grep -oE '^NUVIO_[A-Z_]+' local.properties || true
 
       - name: Build fullDebug APK
-        run: ./gradlew :androidApp:assembleFullDebug -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
+        if: steps.strategy.outputs.sync == 'true'
+        run: |
+          ./gradlew :androidApp:assembleFullDebug -Pnuvio.android.distribution=full \
+            -Pnuvio.ios.distribution=appstore \
+            -Pnuvio.app.versionName="${{ steps.strategy.outputs.ds_version }}" \
+            -Pnuvio.app.versionCode="${{ steps.version.outputs.code }}" --stacktrace
 
-      - name: Upload APK artifact
+      - name: Upload build for signing
+        if: steps.strategy.outputs.sync == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuvio-ds-unsigned-build
+          path: androidApp/build/outputs/apk/**/debug/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    name: Sign and publish DS beta
+    needs: beta
+    if: needs.beta.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Download build
+        uses: actions/download-artifact@v8
+        with:
+          name: nuvio-ds-unsigned-build
+          path: unsigned
+
+      - name: Restore fixed debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$DEBUG_KEYSTORE_BASE64" ]] || { echo "::error::Missing DEBUG_KEYSTORE_BASE64"; exit 1; }
+          mkdir -p ~/.android
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          chmod 600 ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey >/dev/null
+
+      - name: Verify APK compatibility with the last published build
+        id: apk
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find unsigned -type f -name '*.apk')
+          (( ${#apks[@]} == 1 )) || { echo "::error::Expected exactly one debug APK"; exit 1; }
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          signed="$RUNNER_TEMP/Nuvio-DS-${{ needs.beta.outputs.ds_version }}.apk"
+          "$tools/apksigner" sign --ks ~/.android/debug.keystore --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android --out "$signed" "${apks[0]}"
+          "$tools/apksigner" verify --print-certs "$signed" > "$RUNNER_TEMP/new-signature"
+          gh release download v1.1.0-debug --repo "$GITHUB_REPOSITORY" \
+            --pattern androidApp-full-debug-build-173.apk --dir "$RUNNER_TEMP"
+          old="$RUNNER_TEMP/androidApp-full-debug-build-173.apk"
+          "$tools/apksigner" verify --print-certs "$old" > "$RUNNER_TEMP/old-signature"
+          new_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature")"
+          old_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature")"
+          [[ -n "$new_cert" && "$new_cert" == "$old_cert" ]] || { echo "::error::APK signing certificate differs from the published build"; exit 1; }
+          new_info="$("$tools/aapt" dump badging "$signed" | sed -n '1p')"
+          old_info="$("$tools/aapt" dump badging "$old" | sed -n '1p')"
+          [[ "$new_info" == *"name='com.nuviods.debug'"* ]] || { echo "::error::Unexpected APK package"; exit 1; }
+          old_code="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<< "$old_info")"
+          [[ "$old_info" == *"name='com.nuviods.debug'"* && "$old_code" =~ ^[0-9]+$ ]] || { echo "::error::Unexpected published APK metadata"; exit 1; }
+          (( ${{ needs.beta.outputs.version_code }} > old_code )) || { echo "::error::Version code is not newer than the published APK"; exit 1; }
+          [[ "$new_info" == *"versionCode='${{ needs.beta.outputs.version_code }}'"* && "$new_info" == *"versionName='${{ needs.beta.outputs.ds_version }}'"* ]] || { echo "::error::Unexpected new APK version"; exit 1; }
+          echo "path=$signed" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: nuvio-ds-debug-apk
-          path: androidApp/build/outputs/apk/**/debug/*.apk
+          path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish DS beta release
+        if: inputs.dry_run != true
+        env:
+          UPSTREAM_TAG: ${{ needs.beta.outputs.upstream_tag }}
+          DS_TAG: ${{ needs.beta.outputs.ds_tag }}
+          VERSION_CODE: ${{ needs.beta.outputs.version_code }}
+          APK_PATH: ${{ steps.apk.outputs.path }}
+        run: |
+          set -euo pipefail
+          {
+            printf 'Nuvio DS build based on official Nuvio beta %s.\n\n' "$UPSTREAM_TAG"
+            printf 'Upstream source: https://github.com/NuvioMedia/NuvioMobile/releases/tag/%s\n\n' "$UPSTREAM_TAG"
+            printf 'NuvioDS-VersionCode: %s\n' "$VERSION_CODE"
+          } > "$RUNNER_TEMP/ds-release-notes"
+          gh release create "$DS_TAG" "$APK_PATH" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "Nuvio DS $DS_TAG" \
+            --notes-file "$RUNNER_TEMP/ds-release-notes"

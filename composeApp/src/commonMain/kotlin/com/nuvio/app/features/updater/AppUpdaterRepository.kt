@@ -32,6 +32,7 @@ internal data class GitHubAssetDto(
 internal class NoChannelReleaseException : IllegalStateException()
 
 internal object AppUpdaterRepository {
+    private val dsBetaTag = Regex("^v?\\d+\\.\\d+\\.\\d+-beta\\.\\d+\\.ds\\.\\d+$")
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
@@ -40,7 +41,7 @@ internal object AppUpdaterRepository {
     suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
         val response = httpRequestRaw(
             method = "GET",
-            url = "https://api.github.com/repos/NuvioMedia/NuvioMobile/${releasePath(channel)}",
+            url = "https://api.github.com/repos/teodul27/NuvioDS/${releasePath(channel)}",
             headers = mapOf(
                 "Accept" to "application/vnd.github+json",
                 "User-Agent" to "NuvioMobile",
@@ -70,7 +71,10 @@ internal object AppUpdaterRepository {
             UpdateChannel.STABLE -> listOf(json.decodeFromString<GitHubReleaseDto>(responseBody))
             UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
         }
-        return ReleaseSelector.eligibleReleases(releases, channel).firstNotNullOfOrNull { release ->
+        return ReleaseSelector.eligibleReleases(
+            releases.filter { dsBetaTag.matches(it.tagName.orEmpty()) },
+            channel,
+        ).firstNotNullOfOrNull { release ->
             val asset = chooseBestApkAsset(release.assets, supportedAbis) ?: return@firstNotNullOfOrNull null
             val tag = release.tagName?.takeIf { VersionUtils.parse(it) != null }
                 ?: release.name.orEmpty()
