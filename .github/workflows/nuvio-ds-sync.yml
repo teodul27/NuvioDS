@@ -604,12 +604,12 @@ jobs:
             echo "::error::Reference APK signature verification failed."
             exit 1
           fi
-          new_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature" || true)"
-          old_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature" || true)"
-          [[ "$(grep -cE '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature" || true)" == 1 &&
-             "$(grep -cE '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature" || true)" == 1 ]] || { echo "::error::Expected exactly one APK signer"; exit 1; }
-          [[ -n "$new_cert" && -n "$old_cert" ]] || { echo "::error::Missing APK signing certificate"; exit 1; }
-          if [[ "$new_cert" != "$old_cert" ]]; then
+          new_certs="$(awk -F': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $2}' "$RUNNER_TEMP/new-signature" | sort -u)"
+          old_certs="$(awk -F': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $2}' "$RUNNER_TEMP/old-signature" | sort -u)"
+          [[ -n "$new_certs" && -n "$old_certs" ]] || { echo "::error::Missing APK signing certificate"; exit 1; }
+          [[ "$(printf '%s\n' "$new_certs" | wc -l)" == 1 &&
+             "$(printf '%s\n' "$old_certs" | wc -l)" == 1 ]] || { echo "::error::Expected exactly one distinct APK signing certificate"; exit 1; }
+          if [[ "$new_certs" != "$old_certs" ]]; then
             if [[ "$bootstrap" != true || "${{ github.event_name }}" != workflow_dispatch || "${{ inputs.allow_new_signing_key }}" != true ]]; then
               echo "::error::APK signing certificate differs from the published build."
               exit 1
