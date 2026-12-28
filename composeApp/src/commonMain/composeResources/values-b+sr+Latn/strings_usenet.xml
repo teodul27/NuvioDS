@@ -1,0 +1,20 @@
+<resources>
+    <string name="usenet_backup_title">Šifrovana rezervna kopija</string>
+    <string name="usenet_backup_export">Izvezi Usenet podešavanja</string>
+    <string name="usenet_backup_export_description">Sačuvajte šifrovane provajdere, indeksere i podešavanja engine-a u datoteku.</string>
+    <string name="usenet_backup_import">Uvezi Usenet podešavanja</string>
+    <string name="usenet_backup_import_description">Vratite Usenet podešavanja iz šifrovane rezervne kopije.</string>
+    <string name="usenet_backup_export_prompt">Izaberite jaku lozinku od najmanje 12 znakova. Rezervna kopija sadrži API ključeve i lozinke provajdera. Sačuvajte lozinku odvojeno; ne može se povratiti.</string>
+    <string name="usenet_backup_import_prompt">Unesite lozinku rezervne kopije. Uvoz zamenjuje sva Usenet podešavanja izabranog profila i podešavanja engine-a koja dele svi profili.</string>
+    <string name="usenet_backup_choose_profile">Izaberite profil za vraćanje</string>
+    <string name="usenet_backup_profile">Ciljni profil: %1$s</string>
+    <string name="usenet_backup_password">Lozinka rezervne kopije</string>
+    <string name="usenet_backup_confirm_password">Potvrdite lozinku</string>
+    <string name="usenet_backup_password_invalid">Unesite najmanje 12 znakova i istu lozinku u oba polja.</string>
+    <string name="usenet_backup_exported">Šifrovana rezervna kopija je sačuvana.</string>
+    <string name="usenet_backup_imported">Usenet podešavanja su vraćena.</string>
+    <string name="usenet_backup_export_failed">Nije moguće sačuvati šifrovanu rezervnu kopiju. Proverite prostor na uređaju i pokušajte ponovo.</string>
+    <string name="usenet_backup_decrypt_failed">Nije moguće otvoriti rezervnu kopiju. Lozinka možda nije tačna ili je datoteka neispravna ili oštećena.</string>
+    <string name="usenet_backup_restore_failed">Nije moguće vratiti rezervnu kopiju. Podešavanja su se možda promenila ili čuvanje nije uspelo. Proverite Usenet podešavanja pre ponovnog pokušaja.</string>
+    <string name="usenet_backup_rollback_failed">Vraćanje nije uspelo, a prethodna podešavanja nisu mogla biti u potpunosti obnovljena. Proverite izabrani profil i zajednička podešavanja engine-a.</string>
+</resources>

@@ -67,6 +67,9 @@ internal object ReleaseNameValues {
         return GROUP.find(text)?.groupValues?.get(1)?.takeUnless { text.endsWith("WEB-DL", ignoreCase = true) }
     }
 
+    fun durationEdition(name: String): String? =
+        DURATION_EDITIONS.firstOrNull { (_, pattern) -> pattern.containsMatchIn(name.take(2048)) }?.first
+
     /** At least two digits: 05, 12, 123. */
     private fun two(number: Int) = number.toString().padStart(2, '0')
 
@@ -192,8 +195,16 @@ internal object ReleaseNameValues {
         "Director's Cut" to token("director'?s?[ ._-]?cut"),
         "Remastered" to token("remastered"),
         "Unrated" to token("unrated"),
+        "Ultimate Edition" to token("ultimate[ ._-]?edition"),
         "Uncut" to token("uncut"),
         "Criterion" to token("criterion"),
+    )
+    private val DURATION_EDITIONS = listOf(
+        "Extended" to token("extended"),
+        "Director's Cut" to token("director'?s?[ ._-]?cut"),
+        "Unrated" to token("unrated"),
+        "Ultimate Edition" to token("ultimate[ ._-]?edition"),
+        "Theatrical" to token("theatrical"),
     )
     private val NETWORKS = listOf(
         "Amazon" to bounded("amzn"), "Netflix" to bounded("nf"), "Disney+" to bounded("dsnp"),
