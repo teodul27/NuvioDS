@@ -558,16 +558,29 @@ jobs:
           (( ${#apks[@]} == 1 )) || { echo "::error::Expected exactly one debug APK"; exit 1; }
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           signed="$RUNNER_TEMP/Nuvio-DS-${{ needs.beta.outputs.ds_version }}.apk"
+          echo "Signing the built APK."
           "$tools/apksigner" sign --ks ~/.android/debug.keystore --ks-key-alias androiddebugkey \
             --ks-pass pass:android --key-pass pass:android --out "$signed" "${apks[0]}"
-          "$tools/apksigner" verify --print-certs "$signed" > "$RUNNER_TEMP/new-signature"
+          echo "Verifying the signed APK."
+          if ! "$tools/apksigner" verify --print-certs "$signed" > "$RUNNER_TEMP/new-signature"; then
+            cat "$RUNNER_TEMP/new-signature" >&2
+            echo "::error::New APK signature verification failed."
+            exit 1
+          fi
+          echo "Downloading the published reference APK."
           gh release download v1.1.0-debug --repo "$GITHUB_REPOSITORY" \
             --pattern androidApp-full-debug-build-173.apk --dir "$RUNNER_TEMP"
           old="$RUNNER_TEMP/androidApp-full-debug-build-173.apk"
-          "$tools/apksigner" verify --print-certs "$old" > "$RUNNER_TEMP/old-signature"
-          new_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature")"
-          old_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature")"
+          echo "Verifying the published reference APK."
+          if ! "$tools/apksigner" verify --print-certs "$old" > "$RUNNER_TEMP/old-signature"; then
+            cat "$RUNNER_TEMP/old-signature" >&2
+            echo "::error::Reference APK signature verification failed."
+            exit 1
+          fi
+          new_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature" || true)"
+          old_cert="$(grep -F 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature" || true)"
           [[ -n "$new_cert" && "$new_cert" == "$old_cert" ]] || { echo "::error::APK signing certificate differs from the published build"; exit 1; }
+          echo "Checking APK package and version metadata."
           new_info="$("$tools/aapt" dump badging "$signed" | sed -n '1p')"
           old_info="$("$tools/aapt" dump badging "$old" | sed -n '1p')"
           [[ "$new_info" == *"name='com.nuviods.debug'"* ]] || { echo "::error::Unexpected APK package"; exit 1; }
