@@ -264,7 +264,9 @@ private fun CoroutineScope.launchStreamSearchTasks(
                     AddonStreamGroup(addon.addonName, addon.addonId, emptyList(), isLoading = false, error = error.message)
                 },
             )
-            onCompletion(StreamLoadCompletion.Addon(group.withDebridAvailability()))
+            publishAddonWhileChecking(group, { it.withDebridAvailability() }) {
+                onCompletion(StreamLoadCompletion.Addon(it))
+            }
         }
     }
 
@@ -318,6 +320,15 @@ private fun CoroutineScope.launchStreamSearchTasks(
             }
         }
     }
+}
+
+internal suspend fun publishAddonWhileChecking(
+    group: AddonStreamGroup,
+    check: suspend (AddonStreamGroup) -> AddonStreamGroup,
+    publish: (AddonStreamGroup) -> Unit,
+) {
+    publish(group.copy(isLoading = true))
+    publish(check(group))
 }
 
 /**

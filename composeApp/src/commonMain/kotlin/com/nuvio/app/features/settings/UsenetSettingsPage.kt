@@ -271,6 +271,9 @@ internal fun LazyListScope.usenetSettingsContent(
         }
 
         Spacer(modifier = Modifier.height(NuvioTokens.Space.s16))
+        UsenetBackupSettings(isTablet = isTablet, enabled = uiState.loaded && !uiState.error)
+
+        Spacer(modifier = Modifier.height(NuvioTokens.Space.s16))
         SettingsSection(title = stringResource(Res.string.usenet_section_search), isTablet = isTablet) {
             SettingsGroup(isTablet = isTablet) {
                 UsenetNamingRows(sources, isTablet)
@@ -398,6 +401,9 @@ internal fun LazyListScope.usenetSettingsContent(
         UsenetChoiceDialog(choice, sources, engine, onDismiss = { choice = null }, onSources = ::updateSources)
     }
 }
+
+@Composable
+internal expect fun UsenetBackupSettings(isTablet: Boolean, enabled: Boolean)
 
 /** The limits every release must keep within, shown with the Filters. */
 @Composable

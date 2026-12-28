@@ -4,6 +4,7 @@ import com.nuvio.app.features.debrid.DebridSettings
 import com.nuvio.app.features.debrid.DebridStreamFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertContains
 import kotlin.test.assertNull
 
 class ServerResultValuesTest {
@@ -69,13 +70,12 @@ class ServerResultValuesTest {
         assertEquals("2160p", values(candidate(null))["stream.resolution"])
     }
 
-    @Test fun `the default templates show a server result with its service alone`() {
+    @Test fun `the default templates show a server result with its source and details`() {
         val (name, description) = formatter.render(DebridSettings(), values(candidate("Movie Title (2024).mkv",
             ServerMediaFacts(resolution = 2160, labels = listOf("English - Dolby TrueHD + Dolby Atmos - 7.1")))))
-        // "Instant" belongs to a debrid cache.
-        assertEquals("2160p Jellyfin", name)
-        // The default description is blank, so the result keeps its usual details.
-        assertEquals("", description)
+        assertEquals("🔥4K UHD ⚡ 🔍Home · Jellyfin 💾 60 GB", name)
+        assertContains(description, "🎬 Movie Title (2024)")
+        assertContains(description, "⚡ Ready")
     }
 
     @Test fun `a track's own title is left out of the server's words`() {

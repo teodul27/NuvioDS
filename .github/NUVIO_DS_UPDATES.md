@@ -22,10 +22,16 @@ user action; this is not a background push notification. The first APK with
 this updater must be installed manually over an existing installation with the
 same package name and signing certificate.
 
-The generated release tag includes `.ds.1` after the upstream beta version.
-The Android version code is the upstream code plus 1,000,000; a code that does
-not exceed the previously published DS code stops the workflow for review.
-The updater changes are derived from the checked-out workflow revision against
-the upstream beta 12 commit `a0c3c417`, then applied to each upstream tag. If
-upstream changes the corresponding files, the workflow may stop until the
-patch and baseline are updated.
+The generated release tag includes `.ds.2` after the upstream beta version.
+The Android version code is 1,000,000 plus 100 times the upstream code plus
+the DS revision. A code that does not exceed the previously published DS code
+stops the workflow for review. Increment `DS_REVISION` (1–99) when publishing a
+new DS revision for the same upstream beta; never replace an existing release.
+
+The complete Android and Compose feature and updater overlay is derived from
+the checked-out workflow revision against upstream beta 12 commit `a0c3c417`.
+It includes the changes from APK 173, including Serbian Latin translations,
+Usenet backup and duration handling, and movie calendar releases. The workflow
+applies the overlay to each official beta and runs Android host tests before
+building. If it cannot apply the overlay or a test fails, it stops without
+publishing; the overlay and baseline must be reviewed and updated.

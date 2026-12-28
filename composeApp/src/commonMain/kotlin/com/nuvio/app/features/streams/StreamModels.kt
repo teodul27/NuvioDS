@@ -53,6 +53,8 @@ data class StreamItem(
      */
     val usenetSeason: Int? = null,
     val usenetEpisode: Int? = null,
+    /** Values used to render a built-in Usenet result, so late file metadata can refresh its card. */
+    internal val usenetFormatterValues: Map<String, Any?>? = null,
 ) {
     val streamLabel: String
         get() = name?.takeIf { it.isNotBlank() } ?: "Stream"

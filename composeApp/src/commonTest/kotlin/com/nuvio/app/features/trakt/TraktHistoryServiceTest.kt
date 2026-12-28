@@ -1,8 +1,12 @@
 package com.nuvio.app.features.trakt
 
 import com.nuvio.app.features.addons.RawHttpResponse
+import com.nuvio.app.features.tracking.TrackingRefreshIntent
 import com.nuvio.app.features.watched.WatchedItem
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -47,12 +51,12 @@ class TraktHistoryServiceTest {
     @Suppress("UNCHECKED_CAST")
     @AfterTest
     fun tearDown() {
+        resetTraktSyncRepository(authenticated = false)
         TraktHistoryService.http = defaults[0] as TraktWriteHttp
         TraktHistoryService.headers = defaults[1] as suspend () -> Map<String, String>?
         TraktHistoryService.traktEpisode = defaults[2] as suspend (WatchedItem) -> TraktEpisodeResolution
         TraktHistoryService.imdbForTmdb = defaults[3] as suspend (Int, String) -> String?
         TraktHistoryService.now = defaults[4] as () -> Long
-        resetTraktSyncRepository(authenticated = false)
     }
 
     private fun response(body: String, status: Int = 200) =
@@ -190,6 +194,34 @@ class TraktHistoryServiceTest {
 
         TraktHistoryService.removePlayback("tt16418808", 2, 1)
 
+        assertTrue(TraktSyncRepository.state.value.snapshot.playback.isEmpty())
+    }
+
+    @Test
+    fun `reset waits for an old asynchronous refresh before replacing fixtures`() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val stopped = CompletableDeferred<Unit>()
+        val remote = object : FakeTraktSyncRemote() {
+            override suspend fun fetchActivities(): TraktSyncActivities {
+                entered.complete(Unit)
+                try {
+                    awaitCancellation()
+                } finally {
+                    stopped.complete(Unit)
+                }
+            }
+        }
+        resetTraktSyncRepository(remote) { now }
+        TraktSyncRepository.refreshAsync(TrackingRefreshIntent.INVALIDATED)
+        withTimeout(5_000) { entered.await() }
+
+        store = resetTraktSyncRepository { now }
+        assertTrue(stopped.isCompleted)
+        seed(syncedSnapshot().copy(playback = listOf(moviePlayback(11, shawshank, 30f, "2026-12-01T00:00:00Z"))))
+        respond = { response("", status = 204) }
+        TraktHistoryService.removePlayback("tt0111161", null, null)
+
+        assertEquals(listOf("DELETE /sync/playback/11"), requests.map { "${it.method} ${it.url.substringAfter("api.trakt.tv")}" })
         assertTrue(TraktSyncRepository.state.value.snapshot.playback.isEmpty())
     }
 

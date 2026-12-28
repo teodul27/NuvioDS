@@ -1618,6 +1618,7 @@
     <string name="lang_romanian">Romanian</string>
     <string name="lang_russian">Russian</string>
     <string name="lang_serbian">Serbian</string>
+    <string name="lang_serbian_latin">Serbian (Latin)</string>
     <string name="lang_sinhala">Sinhala</string>
     <string name="lang_slovak">Slovak</string>
     <string name="lang_slovenian">Slovenian</string>
@@ -2680,13 +2681,16 @@
     <string name="calendar_tomorrow">Tomorrow</string>
     <string name="calendar_yesterday">Yesterday</string>
     <string name="calendar_updating">Updating…</string>
-    <string name="calendar_empty_title">No upcoming episodes</string>
-    <string name="calendar_empty_subtitle">New episodes of series in your library and the shows you are watching appear here</string>
+    <string name="calendar_empty_title">No upcoming events</string>
+    <string name="calendar_empty_subtitle">Episodes from followed series and theatrical releases of movies in your library appear here</string>
+    <string name="calendar_show_movies">Show movies in calendar</string>
+    <string name="calendar_show_movies_description">Show theatrical release dates for movies in your library</string>
+    <string name="calendar_movie_theatrical">Movie · Theatrical release</string>
     <string name="calendar_view_month">Month</string>
     <string name="calendar_view_agenda">Agenda</string>
     <string name="calendar_previous_month">Previous month</string>
     <string name="calendar_next_month">Next month</string>
-    <string name="calendar_day_empty">Nothing airing</string>
+    <string name="calendar_day_empty">No events</string>
     <string name="calendar_aired">Aired</string>
     <string name="calendar_upcoming">Upcoming</string>
     <string name="calendar_premiere">Premiere</string>
@@ -2694,6 +2698,10 @@
     <plurals name="calendar_episode_count">
         <item quantity="one">%1$d episode</item>
         <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <plurals name="calendar_event_count">
+        <item quantity="one">%1$d event</item>
+        <item quantity="other">%1$d events</item>
     </plurals>
     <string name="player_android_libmpv_output_gpu_next_desc">Modern libmpv renderer with higher quality processing.</string>
     <string name="player_android_libmpv_output_gpu_desc">Compatibility renderer for devices that have issues with GPU next.</string>
