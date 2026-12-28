@@ -74,7 +74,7 @@
     <string name="usenet_fetch_default">Koristi zajedničko podešavanje</string>
     <string name="usenet_fetch_unlimited">Neograničeno</string>
     <string name="usenet_provider_test">Testiraj provajdera</string>
-    <string name="usenet_provider_test_running">Povezivanje sa provajderom…</string>
+    <string name="usenet_provider_test_running">Povezivanje saa provajderom…</string>
     <string name="usenet_provider_test_success">Povezivanje i prijava su uspeli.</string>
     <string name="usenet_provider_test_connected">Povezivanje je uspelo. Prijava nije bila potrebna.</string>
     <string name="usenet_provider_test_unreachable">Povezivanje nije uspelo. Proverite adresu, port i TLS podešavanje.</string>
@@ -125,7 +125,7 @@
     <string name="usenet_provider_tune_apply">Primeni</string>
     <string name="usenet_provider_tune_again">Pokreni ponovo</string>
     <string name="usenet_provider_tune_close">Zatvori</string>
-    <string name="usenet_provider_tune_preparing">Povezivanje sa provajderom…</string>
+    <string name="usenet_provider_tune_preparing">Povezivanje saa provajderom…</string>
     <string name="usenet_provider_tune_limit_running">Provera ograničenja veza: %1$d je prihvaćeno…</string>
     <string name="usenet_provider_tune_port_running">Merimo port %1$d sa %2$d veza…</string>
     <string name="usenet_provider_tune_connections_running">Merimo %1$d veza…</string>
