@@ -10,7 +10,7 @@
     <string name="audio_sync_model_download">Preuzmi</string>
     <string name="audio_sync_model_delete">Obriši</string>
     <string name="audio_sync_sampling_title">Uzorak zvuka</string>
-    <string name="audio_sync_sampling_description">Preslušava dijalog pre reprodukcije da pronađe sinhronizaciju ranije.</string>
+    <string name="audio_sync_sampling_description">Preslušava dijalog prije reprodukcije da pronađe sinhronizaciju ranije.</string>
     <string name="audio_sync_sampling_off">Isključeno</string>
     <string name="audio_sync_sampling_low">Nisko</string>
     <string name="audio_sync_sampling_high">Visoko</string>
@@ -19,5 +19,5 @@
     <string name="audio_sync_sampling_high_description">Najbrža sinhronizacija. Preslušava više scena preko više veza, obično do 150 MB po naslovu.</string>
     <string name="licenses_attributions_audio_sync_title">Sinhronizacija titlova sa zvukom</string>
     <string name="licenses_attributions_audio_sync_body">Prepoznavanje govora koristi Silero VAD v5 težine (MIT, Silero Team). Neobavezno prepoznavanje govora koristi opcione šeme prepoznavanja.</string>
-    <string name="licenses_attributions_audio_sync_license">Puna obaveštenja nalaze se u aplikaciji u licenses/audio_sync_NOTICE.md.</string>
+    <string name="licenses_attributions_audio_sync_license">Puna obavještenja nalaze se u aplikaciji u licenses/audio_sync_NOTICE.md.</string>
 </resources>
