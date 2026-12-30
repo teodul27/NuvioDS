@@ -3,7 +3,7 @@
     <string name="settings_playback_subtitle_auto_sync">Automatska sinhronizacija titlova</string>
     <string name="settings_playback_subtitle_auto_sync_description">Usklađuje izabrani titl dodatka sa vremenom ugrađenih titlova u videu.</string>
     <string name="settings_playback_auto_sync_mode_aggressive">Pretraga sinhronizacije: Temeljna</string>
-    <string name="settings_playback_auto_sync_mode_aggressive_description">Upoređuje druge titlove i ugrađene zapise da pronađe najbliže poklapanje pre sinhronizacije.</string>
+    <string name="settings_playback_auto_sync_mode_aggressive_description">Upoređuje druge titlove i ugrađene zapise da pronađe najbliže poklapanje prije sinhronizacije.</string>
     <string name="settings_playback_auto_sync_mode_passive">Pretraga sinhronizacije: Brza</string>
     <string name="settings_playback_auto_sync_mode_passive_description">Ranije koristi prvo pouzdano poklapanje. Kao i temeljna pretraga, primenjuje samo pouzdana poklapanja.</string>
     <string name="settings_playback_auto_sync_tolerance">Tolerancija sinhronizacije: %1$s</string>

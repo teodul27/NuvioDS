@@ -6,7 +6,7 @@
     <string name="audio_sync_model_description">Neobavezno. Prepoznaje engleski govor i usklađuje ga sa spoljnim engleskim titlovima radi bržeg pronalaska.</string>
     <string name="audio_sync_model_downloading">Preuzimanje… %1$d%%</string>
     <string name="audio_sync_model_ready">Preuzeto. Ako reprodukcija zastaje, obrišite model i sinhronizujte prepoznavanjem govora.</string>
-    <string name="audio_sync_model_failed">Preuzimanje nije uspelo. Izaberite za ponovni pokušaj. Prepoznavanje govora i dalje radi.</string>
+    <string name="audio_sync_model_failed">Preuzimanje nije uspjelo. Izaberite za ponovni pokušaj. Prepoznavanje govora i dalje radi.</string>
     <string name="audio_sync_model_download">Preuzmi</string>
     <string name="audio_sync_model_delete">Obriši</string>
     <string name="audio_sync_sampling_title">Uzorak zvuka</string>

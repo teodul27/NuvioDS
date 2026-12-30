@@ -3,7 +3,7 @@
     <string name="autosync_label_synced">Automatski sinhronizovano</string>
     <string name="autosync_status_title">Status automatske sinhronizacije</string>
     <string name="autosync_status_synced">Sinhronizovano</string>
-    <string name="autosync_status_partial">Delimično sinhronizovano</string>
+    <string name="autosync_status_partial">Djelimično sinhronizovano</string>
     <string name="autosync_status_not_needed">Nije potrebno</string>
     <string name="autosync_status_in_progress">Sinhronizovanje je u toku</string>
     <string name="autosync_status_no_fit">Možda se ne poklapa</string>
