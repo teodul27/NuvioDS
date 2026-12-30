@@ -305,8 +305,30 @@ jobs:
           APK_PATH: ${{ steps.apk.outputs.path }}
         run: |
           set -euo pipefail
+          gh api "repos/NuvioMedia/NuvioMobile/releases/tags/${UPSTREAM_TAG}" --jq '.body // ""' \
+            > "$RUNNER_TEMP/upstream-notes"
+          # The app shows the release body as plain text, so strip Markdown and @mentions.
+          python3 - "$RUNNER_TEMP/upstream-notes" > "$RUNNER_TEMP/changes" <<'PYEOF'
+          import pathlib, re, sys
+
+          lines = []
+          for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+              line = line.rstrip()
+              if line.startswith(">") or line.startswith("NuvioDS-VersionCode:"):
+                  continue
+              line = re.sub(r"\[((?:[^\[\]]|\[[^\]]*\])*)\]\([^)]*\)", r"\1", line)
+              line = re.sub(r"(^|\s)@[\w-]+", "", line)
+              line = re.sub(r"^#+\s*", "", line).replace("**", "").replace("`", "")
+              lines.append(re.sub(r"^\s*[-*] ", "• ", line).rstrip())
+          print("\n".join(lines).strip())
+          PYEOF
           {
             printf 'Nuvio DS build based on official Nuvio beta %s.\n\n' "$UPSTREAM_TAG"
+            if [[ -n "$(tr -d '[:space:]' < "$RUNNER_TEMP/changes")" ]]; then
+              printf 'Changes in the official beta:\n'
+              cat "$RUNNER_TEMP/changes"
+              printf '\n'
+            fi
             printf 'Upstream source: https://github.com/NuvioMedia/NuvioMobile/releases/tag/%s\n\n' "$UPSTREAM_TAG"
             printf 'NuvioDS-VersionCode: %s\n' "$VERSION_CODE"
           } > "$RUNNER_TEMP/ds-release-notes"
