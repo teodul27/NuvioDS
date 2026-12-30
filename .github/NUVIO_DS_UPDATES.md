@@ -22,6 +22,9 @@ user action; this is not a background push notification. The first APK with
 this updater must be installed manually over an existing installation with the
 same package name and signing certificate.
 
+Release notes include the official beta's change list, converted to plain text
+for the in-app update dialog.
+
 The generated release tag includes `.ds.2` after the upstream beta version.
 The Android version code is 1,000,000 plus 100 times the upstream code plus
 the DS revision. A code that does not exceed the previously published DS code
