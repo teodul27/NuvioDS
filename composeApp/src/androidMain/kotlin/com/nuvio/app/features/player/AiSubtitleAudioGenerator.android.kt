@@ -126,7 +126,7 @@ internal actual object AiSubtitleAudioGenerator {
             if (!response.isSuccessful) {
                 throw IllegalStateException("Groq error ${response.code}: ${body.take(300)}")
             }
-            parseVerboseJson(body)
+            return parseVerboseJson(body)
         }
     }
 
