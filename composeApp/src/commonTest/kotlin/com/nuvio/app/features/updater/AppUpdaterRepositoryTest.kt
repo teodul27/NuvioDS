@@ -34,6 +34,29 @@ class AppUpdaterRepositoryTest {
     }
 
     @Test
+    fun betaSelectsDsReleaseBasedOnStableUpstream() {
+        val response = """[
+            {"tag_name": "v1.1.0-beta.13.ds.7", "prerelease": true, "assets": [
+                {"name": "beta.apk", "browser_download_url": "https://example.com/beta.apk"}]},
+            {"tag_name": "v1.1.0-ds.8", "prerelease": true, "assets": [
+                {"name": "stable-base.apk", "browser_download_url": "https://example.com/stable.apk"}]},
+            {"tag_name": "v1.1.1", "assets": [
+                {"name": "upstream.apk", "browser_download_url": "https://example.com/upstream.apk"}]}
+        ]"""
+        assertEquals("v1.1.0-ds.8", select(response)?.tag)
+    }
+
+    @Test
+    fun betaStillFindsDsBetaWhenStableBasedReleaseHasNoApk() {
+        val response = """[
+            {"tag_name": "v1.1.0-ds.8", "prerelease": true, "assets": []},
+            {"tag_name": "v1.1.0-beta.13.ds.7", "prerelease": true, "assets": [
+                {"name": "beta.apk", "browser_download_url": "https://example.com/beta.apk"}]}
+        ]"""
+        assertEquals("v1.1.0-beta.13.ds.7", select(response)?.tag)
+    }
+
+    @Test
     fun apkSelectionPreservesDeviceAbiPreference() {
         val response = """[{
             "tag_name": "v1.1.0-beta.10.ds.1", "prerelease": true, "assets": [
