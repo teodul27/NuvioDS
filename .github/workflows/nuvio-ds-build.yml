@@ -195,7 +195,7 @@ jobs:
         if: steps.strategy.outputs.sync == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: nuvio-ds-unsigned-build
+          name: nuvio-ds-unsigned-build-${{ inputs.channel }}
           path: androidApp/build/outputs/apk/**/debug/*.apk
           if-no-files-found: error
           retention-days: 1
@@ -219,7 +219,7 @@ jobs:
       - name: Download build
         uses: actions/download-artifact@v8
         with:
-          name: nuvio-ds-unsigned-build
+          name: nuvio-ds-unsigned-build-${{ inputs.channel }}
           path: unsigned
 
       - name: Restore fixed debug keystore
@@ -313,7 +313,7 @@ jobs:
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: nuvio-ds-debug-apk
+          name: nuvio-ds-debug-apk-${{ inputs.channel }}
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
