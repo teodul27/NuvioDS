@@ -34,7 +34,7 @@ jobs:
       ds_tag: ${{ steps.strategy.outputs.ds_tag }}
       version_code: ${{ steps.version.outputs.code }}
     env:
-      DS_REVISION: 5
+      DS_REVISION: 6
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out fork

@@ -39,9 +39,8 @@ internal actual object AiSubtitleCredentialStorage {
     }
 
     private fun loadEncrypted(key: String): String? {
-        val stored = (preferences ?: error("AI subtitle credential storage is not initialized"))
-            .getString(ProfileScopedKey.of(key), null)
-            ?: return null
+        val prefs = preferences ?: return null
+        val stored = prefs.getString(ProfileScopedKey.of(key), null) ?: return null
         val separator = stored.indexOf('.')
         require(separator > 0 && separator < stored.lastIndex) { "Invalid encrypted AI API key" }
         val iv = Base64.decode(stored.substring(0, separator), Base64.NO_WRAP)
@@ -52,7 +51,8 @@ internal actual object AiSubtitleCredentialStorage {
     }
 
     private fun saveEncrypted(key: String, value: String?) {
-        val editor = (preferences ?: error("AI subtitle credential storage is not initialized")).edit()
+        val prefs = preferences ?: return
+        val editor = prefs.edit()
         val scopedKey = ProfileScopedKey.of(key)
         if (value.isNullOrBlank()) {
             editor.remove(scopedKey).apply()
