@@ -70,8 +70,14 @@ internal fun PlayerScreenRuntime.selectAddonSubtitleByUser(addon: AddonSubtitle)
     selectedSubtitleIndex = -1
     useCustomSubtitles = true
     preferredSubtitleSelectionApplied = true
-    persistAddonSubtitlePreference(addon)
-    attachSelectedAddonSubtitleWithAutoSync(addon.url) // AutoSync hook
+    if (!addon.id.startsWith("nuvio-ai:")) {
+        persistAddonSubtitlePreference(addon)
+    }
+    if (addon.id.startsWith("nuvio-ai:")) {
+        playerController?.setSubtitleUri(addon.url)
+    } else {
+        attachSelectedAddonSubtitleWithAutoSync(addon.url) // AutoSync hook
+    }
     if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
 }
 

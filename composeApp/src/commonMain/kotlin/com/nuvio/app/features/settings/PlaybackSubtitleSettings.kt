@@ -178,8 +178,11 @@ internal fun PlaybackSubtitleSettings(
                         )
                     }
                 }
+
             }
         }
+
+        AiSubtitleSettings(isTablet = isTablet)
     }
 
     if (showPreferredSubtitleDialog) {

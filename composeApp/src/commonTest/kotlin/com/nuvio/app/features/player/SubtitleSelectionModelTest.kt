@@ -87,6 +87,54 @@ class SubtitleSelectionModelTest {
     }
 
     @Test
+    fun aiTranslationTargetExistsOnlyWhenNoPreferredSubtitleIsAvailable() {
+        val foreignTrack = subtitleTrack(index = 0, language = "en")
+        val foreignAddon = addonSubtitle(id = "foreign", language = "fr")
+
+        assertEquals(
+            "sr",
+            missingPreferredSubtitleTarget(
+                preferredLanguages = listOf("sr", "en"),
+                subtitleTracks = listOf(foreignTrack),
+                addonSubtitles = listOf(foreignAddon),
+            ),
+        )
+        assertEquals(
+            null,
+            missingPreferredSubtitleTarget(
+                preferredLanguages = listOf("sr", "en"),
+                subtitleTracks = listOf(foreignTrack, subtitleTrack(index = 1, language = "sr")),
+                addonSubtitles = listOf(foreignAddon),
+            ),
+        )
+        assertEquals(
+            null,
+            missingPreferredSubtitleTarget(
+                preferredLanguages = listOf("sr", "en"),
+                subtitleTracks = listOf(foreignTrack),
+                addonSubtitles = listOf(foreignAddon, addonSubtitle(id = "target", language = "sr")),
+            ),
+        )
+    }
+
+    @Test
+    fun translatedSrtKeepsOriginalCueTimesAndOrder() {
+        val result = AiSubtitleTranslation.buildTranslatedSrt(
+            cues = listOf(
+                SubtitleSyncCue(startTimeMs = 1_250, endTimeMs = 2_500, text = "Hello"),
+                SubtitleSyncCue(startTimeMs = 3_000, endTimeMs = 4_000, text = "Goodbye"),
+            ),
+            translated = listOf("Zdravo", "Doviđenja"),
+        )
+
+        assertEquals(
+            "1\n00:00:01,250 --> 00:00:02,500\nZdravo\n\n" +
+                "2\n00:00:03,000 --> 00:00:04,000\nDoviđenja\n",
+            result,
+        )
+    }
+
+    @Test
     fun detectsRegionalVariantsFromEmbeddedTrackLabels() {
         val items = buildSubtitleLanguageItems(
             subtitleTracks = listOf(
