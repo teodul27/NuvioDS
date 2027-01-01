@@ -5,7 +5,9 @@ import com.nuvio.app.core.i18n.localizedSubtitleLinesLoadError
 import com.nuvio.app.features.addons.httpGetTextWithHeaders
 import com.nuvio.app.features.autosync.AutoSyncPlayerController
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 internal fun PlayerScreenRuntime.fetchAddonSubtitlesForActiveItem() {
     if (activeSourceUrl.startsWith("file:") && externalSubtitles.isNotEmpty()) {
@@ -66,6 +68,123 @@ internal fun PlayerScreenRuntime.setSubtitleDelay(delayMs: Int) {
     subtitleDelayMs = clamped
     PlayerTrackPreferenceStorage.saveSubtitleDelayMs(playbackSession.videoId, clamped)
     playerController?.setSubtitleDelayMs(clamped)
+}
+
+internal fun PlayerScreenRuntime.translateAddonSubtitle(source: AddonSubtitle, targetLanguage: String) {
+    if (aiSubtitleTranslationInProgress) return
+    val preferredLanguages = preferredSubtitleTargets(
+        playerSettingsUiState.preferredSubtitleLanguage,
+        playerSettingsUiState.secondaryPreferredSubtitleLanguage,
+    )
+    val tracks = subtitleTracks + serverSubtitleTracks
+    val missingTarget = missingPreferredSubtitleTarget(preferredLanguages, tracks, addonSubtitles)
+    if (missingTarget != targetLanguage || subtitleLanguageKey(source.language) == targetLanguage) return
+    val apiKey = AiSubtitleSettingsRepository.geminiApiKey()?.takeIf(String::isNotBlank) ?: return
+
+    val requestVideoId = activeVideoId
+    aiSubtitleTranslationInProgress = true
+    aiSubtitleTranslationError = null
+    scope.launch {
+        try {
+            val sourceText = httpGetTextWithHeaders(
+                url = source.url,
+                headers = sanitizePlaybackHeaders(activeSourceHeaders),
+            )
+            if (activeVideoId != requestVideoId) return@launch
+            val extension = PlayerSubtitleCueParser.fileExtension(sourceText, source.url)
+            require(extension in setOf("srt", "vtt", "ass", "ttml")) {
+                "AI translation does not support this subtitle format."
+            }
+
+            internal fun PlayerScreenRuntime.generateSubtitleFromAudio(targetLanguage: String) {
+                if (aiSubtitleTranslationInProgress) return
+                val groqKey = AiSubtitleSettingsRepository.groqApiKey()?.takeIf(String::isNotBlank)
+                val geminiKey = AiSubtitleSettingsRepository.geminiApiKey()?.takeIf(String::isNotBlank)
+                if (groqKey == null || geminiKey == null) return
+                val requestVideoId = activeVideoId
+                aiSubtitleTranslationInProgress = true
+                aiSubtitleTranslationError = null
+                scope.launch {
+                    try {
+                        val startMs = (playbackSnapshot.positionMs - 30_000L).coerceAtLeast(0L)
+                        val srt = AiSubtitleAudioGenerator.generate(
+                            sourceUrl = p2pResolvedSourceUrl ?: activeSourceUrl,
+                            headers = sanitizePlaybackHeaders(activeSourceHeaders),
+                            startMs = startMs,
+                            durationMs = 60_000L,
+                            groqApiKey = groqKey,
+                            language = targetLanguage.substringBefore('-'),
+                        )
+                        if (activeVideoId != requestVideoId) return@launch
+                        val cues = PlayerSubtitleCueParser.parseSrtPublic(srt)
+                        val translatedText = AiSubtitleTranslation.translate(
+                            cues = cues,
+                            targetLanguage = targetLanguage,
+                            targetLanguageName = languageLabelForCode(targetLanguage),
+                            apiKey = geminiKey,
+                        )
+                        if (activeVideoId != requestVideoId) return@launch
+                        val url = AiSubtitleFileStorage.save(
+                            fileName = "ai-generated-${Random.nextLong().toULong().toString(16)}.srt",
+                            contents = translatedText,
+                        )
+                        val translated = AddonSubtitle(
+                            id = "nuvio-ai:${requestVideoId.orEmpty()}:generated",
+                            url = url,
+                            language = targetLanguage,
+                            display = "Groq + Gemini AI",
+                            addonName = "Groq + Gemini AI",
+                            title = languageLabelForCode(targetLanguage),
+                        )
+                        aiGeneratedSubtitles = (aiGeneratedSubtitles.filterNot { it.id == translated.id } + translated)
+                        aiGeneratedSubtitleVideoId = requestVideoId
+                        selectAddonSubtitleByUser(translated)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        if (activeVideoId == requestVideoId) {
+                            aiSubtitleTranslationError = error.message ?: localizedSubtitleLinesLoadError()
+                        }
+                    } finally {
+                        aiSubtitleTranslationInProgress = false
+                    }
+                }
+            }
+            val cues = PlayerSubtitleCueParser.parse(sourceText, source.url)
+            require(cues.isNotEmpty()) { "No subtitle cues were found to translate." }
+            val translatedText = AiSubtitleTranslation.translate(
+                cues = cues,
+                targetLanguage = targetLanguage,
+                targetLanguageName = languageLabelForCode(targetLanguage),
+                apiKey = apiKey,
+            )
+            if (activeVideoId != requestVideoId) return@launch
+            val url = AiSubtitleFileStorage.save(
+                fileName = "translated-${Random.nextLong().toULong().toString(16)}.srt",
+                contents = translatedText,
+            )
+            val translated = AddonSubtitle(
+                id = "nuvio-ai:${requestVideoId.orEmpty()}:${source.selectionKey}",
+                url = url,
+                language = targetLanguage,
+                display = "Gemini AI",
+                addonName = "Gemini AI",
+                label = source.display,
+                title = languageLabelForCode(targetLanguage),
+            )
+            aiGeneratedSubtitles = (aiGeneratedSubtitles.filterNot { it.id == translated.id } + translated)
+            aiGeneratedSubtitleVideoId = requestVideoId
+            selectAddonSubtitleByUser(translated)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            if (activeVideoId == requestVideoId) {
+                aiSubtitleTranslationError = error.message ?: localizedSubtitleLinesLoadError()
+            }
+        } finally {
+            aiSubtitleTranslationInProgress = false
+        }
+    }
 }
 
 internal fun PlayerScreenRuntime.loadSubtitleAutoSyncCues(force: Boolean = false) {

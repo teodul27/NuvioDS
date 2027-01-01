@@ -24,6 +24,9 @@ object PlayerSubtitleCueParser {
         }
     }
 
+    fun parseSrtPublic(rawText: String): List<SubtitleSyncCue> =
+        parseSrt(cleanText(rawText))
+
     internal fun fileExtension(text: String, sourceUrl: String): String =
         when (detectSubtitleFormat(sourceUrl, cleanText(text))) {
             SubtitleFormatHint.Srt -> "srt"
