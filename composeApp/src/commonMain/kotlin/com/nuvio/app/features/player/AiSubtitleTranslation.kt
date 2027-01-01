@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.JsonPrimitive
 
 internal object AiSubtitleTranslation {
     private const val GEMINI_URL =
@@ -48,7 +49,7 @@ internal object AiSubtitleTranslation {
         targetLanguageName: String,
         apiKey: String,
     ): List<String> {
-        val input = buildJsonArray { texts.forEach(::add) }
+        val input = buildJsonArray { texts.forEach { text -> add(JsonPrimitive(text)) } }
         val prompt = buildString {
             append("Translate each subtitle text entry to ")
             append(targetLanguageName)
