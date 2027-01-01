@@ -1250,6 +1250,9 @@
     <string name="player_ai_subtitle_no_key">Add a Gemini API key in subtitle settings to use AI translation.</string>
     <string name="player_ai_subtitle_working">Translating subtitle…</string>
     <string name="player_ai_subtitle_audio">Generate subtitle from audio</string>
+    <string name="player_ai_subtitle_audio_info">Experimental: generates subtitles for up to 60 seconds around the current position. Audio is sent to Groq and the transcript to Gemini.</string>
+    <string name="player_ai_subtitle_audio_no_keys">Add both Groq and Gemini API keys in subtitle settings.</string>
+    <string name="player_ai_subtitle_choose_language">Choose a preferred subtitle language in settings to use AI subtitles.</string>
     <string name="player_ai_subtitle_error">Could not translate this subtitle: %1$s</string>
     <string name="settings_playback_selected_count">%1$d selected</string>
     <string name="settings_playback_show_loading_overlay">Loading Overlay</string>

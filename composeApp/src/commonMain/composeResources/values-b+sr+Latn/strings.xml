@@ -1181,6 +1181,9 @@
     <string name="player_ai_subtitle_no_key">Za AI prevod dodajte Gemini API ključ u podešavanjima titlova.</string>
     <string name="player_ai_subtitle_working">Prevođenje titla…</string>
     <string name="player_ai_subtitle_audio">Napravi titl iz zvuka</string>
+    <string name="player_ai_subtitle_audio_info">Eksperimentalno: pravi titl za najviše 60 sekundi oko trenutnog položaja. Zvuk se šalje Groqu, a prepis Geminiju.</string>
+    <string name="player_ai_subtitle_audio_no_keys">Dodajte Groq i Gemini API ključeve u podešavanjima titlova.</string>
+    <string name="player_ai_subtitle_choose_language">Za AI titlove izaberite željeni jezik titlova u podešavanjima.</string>
     <string name="player_ai_subtitle_error">Prevod titla nije uspio: %1$s</string>
     <string name="settings_playback_selected_count">%1$d izabrano</string>
     <string name="settings_playback_show_loading_overlay">Sloj učitavanja</string>

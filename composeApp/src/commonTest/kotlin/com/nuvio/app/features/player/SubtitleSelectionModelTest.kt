@@ -92,6 +92,22 @@ class SubtitleSelectionModelTest {
         val foreignAddon = addonSubtitle(id = "foreign", language = "fr")
 
         assertEquals(
+            "sr",
+            missingPreferredSubtitleTarget(
+                preferredLanguages = listOf("sr"),
+                subtitleTracks = listOf(foreignTrack),
+                addonSubtitles = listOf(foreignAddon),
+            ),
+        )
+        assertEquals(
+            null,
+            missingPreferredSubtitleTarget(
+                preferredLanguages = emptyList(),
+                subtitleTracks = emptyList(),
+                addonSubtitles = emptyList(),
+            ),
+        )
+        assertEquals(
             null,
             missingPreferredSubtitleTarget(
                 preferredLanguages = listOf("sr", "en"),

@@ -65,6 +65,9 @@ import nuvio.composeapp.generated.resources.player_ai_subtitle_no_key
 import nuvio.composeapp.generated.resources.player_ai_subtitle_source
 import nuvio.composeapp.generated.resources.player_ai_subtitle_working
 import nuvio.composeapp.generated.resources.player_ai_subtitle_audio
+import nuvio.composeapp.generated.resources.player_ai_subtitle_audio_info
+import nuvio.composeapp.generated.resources.player_ai_subtitle_audio_no_keys
+import nuvio.composeapp.generated.resources.player_ai_subtitle_choose_language
 import nuvio.composeapp.generated.resources.player_ai_subtitle_translate
 import nuvio.composeapp.generated.resources.subtitle_language_unknown
 import org.jetbrains.compose.resources.stringResource
@@ -230,9 +233,33 @@ fun SubtitleModal(
                         title = stringResource(Res.string.compose_player_languages),
                         width = 200.dp,
                     ) {
+                        if (!isLoadingAddonSubtitles && aiTargetLanguage != null) {
+                            Button(
+                                onClick = {
+                                    activeLanguageKey = aiTargetLanguage
+                                    pendingOptionId = null
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(Res.string.player_ai_subtitle_translate))
+                            }
+                        } else if (preferredLanguages.isEmpty()) {
+                            Text(
+                                text = stringResource(Res.string.player_ai_subtitle_choose_language),
+                                color = MaterialTheme.nuvio.colors.textMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                        }
                         LazyColumn(
                             state = languageListState,
-                            modifier = Modifier.heightIn(max = railMaxHeight),
+                            modifier = Modifier.heightIn(
+                                max = if ((!isLoadingAddonSubtitles && aiTargetLanguage != null) || preferredLanguages.isEmpty()) {
+                                    (railMaxHeight - 64.dp).coerceAtLeast(56.dp)
+                                } else {
+                                    railMaxHeight
+                                },
+                            ),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                             contentPadding = PaddingValues(vertical = 8.dp),
                         ) {
@@ -295,6 +322,7 @@ fun SubtitleModal(
                                                 isAudioGenerationConfigured = isAiAudioGenerationConfigured,
                                                 onTranslate = onAiTranslateSubtitle,
                                                 onGenerateFromAudio = onAiGenerateFromAudio,
+                                                maxHeight = railMaxHeight,
                                             )
                                         } else {
                                             SubtitleRailEmptyState(
@@ -394,10 +422,12 @@ private fun AiSubtitleFallback(
     isAudioGenerationConfigured: Boolean,
     onTranslate: (AddonSubtitle, String) -> Unit,
     onGenerateFromAudio: (String) -> Unit,
+    maxHeight: Dp,
 ) {
     val target = targetLanguage ?: return
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (isTranslating) {
@@ -409,6 +439,18 @@ private fun AiSubtitleFallback(
             )
         } else if (sources.isEmpty()) {
             SubtitleRailEmptyState(text = stringResource(Res.string.compose_player_no_subtitles_found))
+            Text(
+                text = stringResource(Res.string.player_ai_subtitle_audio_info),
+                color = MaterialTheme.nuvio.colors.textMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (!isAudioGenerationConfigured) {
+                Text(
+                    text = stringResource(Res.string.player_ai_subtitle_audio_no_keys),
+                    color = MaterialTheme.nuvio.colors.textMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             Button(
                 onClick = { onGenerateFromAudio(target) },
                 enabled = isAudioGenerationConfigured && !isTranslating,
