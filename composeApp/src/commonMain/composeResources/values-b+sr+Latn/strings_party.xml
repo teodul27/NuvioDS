@@ -143,9 +143,9 @@
     <string name="party_remove_title">Ukloniti %1$s?</string>
     <string name="party_removed">Uklonjeni ste iz sobe.</string>
     <string name="party_settings_description">Pridružite se prijateljima pomoću koda sobe</string>
-    <string name="party_share_description">Prijatelji mogu otvoriti vaš strim umjesto da biraju sopstveni. Može sadržati vaš debrid ključ.</string>
-    <string name="party_share_title">Podijeli moj strim</string>
-    <string name="party_share_unavailable">Ovaj strim nije moguće podijeliti.</string>
+    <string name="party_share_description">Prijatelji mogu otvoriti vaš stream umjesto da biraju sopstveni. Može sadržati vaš debrid ključ.</string>
+    <string name="party_share_title">Podijeli moj stream</string>
+    <string name="party_share_unavailable">Ovaj stream nije moguće podijeliti.</string>
     <string name="party_shared_by">Podijelio/­la %1$s</string>
     <string name="party_source">Izvor sobe</string>
     <string name="party_switch">Prebaci sobu na %1$s</string>

@@ -110,7 +110,7 @@
     <string name="compose_settings_page_usenet_sorting">Prilagođeno sortiranje</string>
     <string name="compose_settings_page_usenet_diagnostics">Dijagnostika pokretanja</string>
     <string name="compose_settings_page_usenet_stats">Statistika izvora</string>
-    <string name="settings_licenses_attributions_usenet_title">Nuvio Usenet engin</string>
+    <string name="settings_licenses_attributions_usenet_title">Nuvio Usenet engine</string>
     <string name="settings_licenses_attributions_usenet_body">Strimuje NZB izdanja sa vaših NNTP provajdera. Radi kao poseban program na ovom uređaju; obavještenja o trećim licima nalaze se uz aplikaciju.</string>
     <string name="settings_licenses_attributions_usenet_body_ios">Strimuje NZB izdanja sa vaših NNTP provajdera. Ugrađeno je u aplikaciju; obavještenja o trećim licima nalaze se u repozitorijumu.</string>
     <string name="settings_licenses_attributions_usenet_license">GNU opšta javna licenca v3.0</string>
@@ -132,7 +132,7 @@
     <string name="usenet_provider_tune_reading">Port %1$d, %2$d veza: %3$s Mb/s</string>
     <string name="usenet_provider_tune_limit">Ograničenje veza: %1$d. Sljedeća veza je odbijena.</string>
     <string name="usenet_provider_tune_no_limit">Ograničenje veza nije pronađeno do %1$d veza.</string>
-    <string name="usenet_provider_tune_over_limit">Trenutni broj veza %1$d je iznad ograničenja; reprodukcija može dobijati odbijene veze i zastajkivati dok engin pokušava ponovo.</string>
+    <string name="usenet_provider_tune_over_limit">Trenutni broj veza %1$d je iznad ograničenja; reprodukcija može dobijati odbijene veze i zastajkivati dok engine pokušava ponovo.</string>
     <string name="usenet_provider_tune_fastest">%1$d veza već dostigne %2$s Mb/s.</string>
     <string name="usenet_provider_tune_recommended">Preporučeno: port %1$d sa dozvolom od %2$d veza (trenutno port %3$d sa %4$d). Ostaje ispod ograničenja i nije dodatno smanjeno.</string>
     <string name="usenet_provider_tune_unchanged">Nema promjene: trenutni port i broj veza su već najbolji izbor.</string>
@@ -142,18 +142,18 @@
     <string name="usenet_provider_tune_too_slow">Pristiglo je premalo podataka za mjerenje brzine. Pokušajte ponovo kasnije.</string>
     <string name="usenet_provider_tune_data_warning">Koristi mnogo podataka: obično više od 1 GB, a do oko 4 GB na brzom linku. Ovo se uračunava u blokovski nalog i u plan mobilnih podataka.</string>
 
-    <string name="usenet_diag_empty">Reprodukujte Usenet strim da biste ovdje vidjeli vremena pokretanja.</string>
+    <string name="usenet_diag_empty">Reprodukujte Usenet stream da biste ovdje vidjeli vremena pokretanja.</string>
     <string name="usenet_diag_when">Kada</string>
     <string name="usenet_diag_on">Uključeno</string>
     <string name="usenet_diag_off">Isključeno</string>
     <string name="usenet_diag_total">Od početka do prvog kadra</string>
     <string name="usenet_diag_boot">Pokretanje ili ponovna upotreba engine-a</string>
-    <string name="usenet_diag_reused">Engin je već pokrenut</string>
+    <string name="usenet_diag_reused">Engine je već pokrenut</string>
     <string name="usenet_diag_session">Otvaranje Usenet sesije</string>
     <string name="usenet_diag_handoff">Predaja plejeru</string>
     <string name="usenet_diag_player">Priprema do prvog kadra</string>
     <string name="usenet_diag_decoder">Podešavanje video dekodera</string>
-    <string name="usenet_diag_engine">Engin</string>
+    <string name="usenet_diag_engine">Engine</string>
     <string name="usenet_diag_prefetch">Unaprijed učitavanje pri pokretanju</string>
     <string name="usenet_diag_limited_connections">Preskočeno: manje od 3 veze</string>
     <string name="usenet_diag_head_tail_ready">Početak i kraj su spremni</string>
@@ -426,7 +426,7 @@
     <string name="usenet_available_first">Prvo prikaži dostupna izdanja</string>
     <string name="usenet_available_first_description">Izdanja označena kao AVAILABLE nedavno su reprodukovana sa vašim provajderima, ovdje ili u drugoj epizodi iste arhive. Uključeno: prikazuju se prva, bez obzira na sortiranje.</string>
     <string name="usenet_profile">Profil performansi</string>
-    <string name="usenet_profile_description">Podešavanja memorije i strimovanja. Izmjene se primjenjuju na sljedeći strim.</string>
+    <string name="usenet_profile_description">Podešavanja memorije i strimovanja. Izmjene se primjenjuju na sljedeći stream.</string>
     <string name="usenet_low_memory">Mala memorija</string>
     <string name="usenet_balanced">Uravnoteženo</string>
     <string name="usenet_throughput">Visok protok</string>
@@ -434,9 +434,9 @@
     <string name="usenet_connections_description">Ograničava ukupne veze vaših provajdera. Automatski koristi dozvolu svakog provajdera.</string>
     <string name="usenet_automatic">Automatski</string>
     <string name="usenet_fast_mkv">Brzo pokretanje MKV-a</string>
-    <string name="usenet_fast_mkv_description">Pripremi početak videa i indeks pretraživanja zajedno. Koristi malo više podataka i memorije. Primjenjuje se na sljedeći strim.</string>
+    <string name="usenet_fast_mkv_description">Pripremi početak videa i indeks pretraživanja zajedno. Koristi malo više podataka i memorije. Primjenjuje se na sljedeći stream.</string>
     <string name="usenet_fast_nzb">Brzo preuzimanje NZB-a</string>
-    <string name="usenet_fast_nzb_description">Zatraži kompresovane NZB metapodatke da bi se smanjilo vrijeme pokretanja. Primjenjuje se na sljedeći strim.</string>
+    <string name="usenet_fast_nzb_description">Zatraži kompresovane NZB metapodatke da bi se smanjilo vrijeme pokretanja. Primjenjuje se na sljedeći stream.</string>
     <string name="usenet_cache_nzb">Keširaj NZB fajlove</string>
     <string name="usenet_cache_nzb_description">Čuvaj preuzete NZB-ove 14 dana do 256 MiB, da ponovna reprodukcija ne preuzima iznova. Isključivanjem se briše keš.</string>
     <string name="usenet_self_hosted">Dozvoli sopstvene servere</string>
@@ -470,7 +470,7 @@
     <string name="usenet_prefetch_results">Unaprijed učitaj prvi rezultat</string>
     <string name="usenet_prefetch_results_description">Otvara prvi Usenet rezultat čim se lista prikaže i drži ga spremnim dvije minute. Koristi veze provajdera i NZB preuzimanje.</string>
     <string name="usenet_prewarm">Unaprijed pokreni engine</string>
-    <string name="usenet_prewarm_description">Drži engin spremnim dok pregledavate. Koristi dodatnu memoriju, ali ne povezuje se sa provajderima.</string>
+    <string name="usenet_prewarm_description">Drži engine spremnim dok pregledavate. Koristi dodatnu memoriju, ali ne povezuje se sa provajderima.</string>
     <string name="usenet_user_agent">User-Agent</string>
     <string name="usenet_search_user_agent">User-Agent pretrage</string>
     <string name="usenet_search_user_agent_description">Kako se Nuvio predstavlja indekserima pri pretragama i testovima. Mijenjajte samo ako to indekser zahtijeva.</string>
@@ -490,8 +490,8 @@
     <string name="usenet_size_pack_share">%1$s cijela arhiva (oko %2$s po epizodi)</string>
     <string name="usenet_size_season">%1$s (cijela sezona)</string>
     <string name="usenet_size_pack">%1$s (cijela arhiva)</string>
-    <string name="usenet_opening">Otvaranje Usenet strima…</string>
-    <string name="usenet_failed">Usenet strim nije mogao biti otvoren: %1$s</string>
+    <string name="usenet_opening">Otvaranje Usenet streama…</string>
+    <string name="usenet_failed">Usenet stream nije mogao biti otvoren: %1$s</string>
     <string name="usenet_error_missing_parts">Ovom izdanju nedostaju dijelovi na vašem Usenet provajderu. Pokušajte drugo izdanje.</string>
     <string name="usenet_error_damaged_parts">Dijelovi ovog izdanja su oštećeni ili zapakovani tako da se ne mogu strimovati. Pokušajte drugo izdanje.</string>
     <string name="usenet_error_provider_login">Vaš Usenet provajder je odbio prijavu. Provjerite korisničko ime i lozinku u Usenet podešavanjima.</string>
@@ -507,6 +507,6 @@
     <string name="usenet_section_diagnostics">Dijagnostika</string>
     <string name="usenet_last_startup">Posljednje pokretanje</string>
     <string name="usenet_last_startup_summary">%1$s · %2$s do prvog kadra</string>
-    <string name="usenet_last_startup_none">Još nije pokrenut nijedan Usenet strim</string>
+    <string name="usenet_last_startup_none">Još nije pokrenut nijedan Usenet stream</string>
     <string name="usenet_diag_nzb_notes">Čitanje tijela se preklapa sa preuzimanjem i raščlanjivanjem. Poslovi raščlanjivanja ne uključuju vrijeme čitanja tijela; datotečni poslovi su uvršteni u indeksiranje i zapis.</string>
 </resources>

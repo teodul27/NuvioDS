@@ -144,9 +144,9 @@
     <string name="collections_editor_tmdb_help_production">Pretražite po nazivu studija ili nalijepite TMDB ID kompanije ili URL i dodajte ga direktno.</string>
     <string name="collections_editor_tmdb_help_network">Unesite ID mreže. Uobičajene mreže dostupne su u predlošcima i brzim filtrima.</string>
     <string name="collections_editor_tmdb_help_collection">Pretražite naziv filmske zbirke ili zalijepite ID zbirke sa TMDB-a.</string>
-    <string name="collections_editor_tmdb_help_person">Unesite TMDB ID osobe ili URL za izradu reda prema ulogama glumca.</string>
-    <string name="collections_editor_tmdb_help_director">Unesite TMDB ID osobe ili URL za izradu liste prema režiserskim zaslugama.</string>
-    <string name="collections_editor_tmdb_help_discover">Izradite dinamični TMDB red pomoću neobaveznih filtara. Ostavite polja praznima kada vam taj filtar ne treba.</string>
+    <string name="collections_editor_tmdb_help_person">Unesite TMDB ID osobe ili URL za pravljenje reda prema ulogama glumca.</string>
+    <string name="collections_editor_tmdb_help_director">Unesite TMDB ID osobe ili URL za pravljenje liste prema režiserskim zaslugama.</string>
+    <string name="collections_editor_tmdb_help_discover">Napravite dinamični TMDB red pomoću neobaveznih filtara. Ostavite polja praznima kada vam taj filtar ne treba.</string>
     <string name="collections_editor_tmdb_public_list">Javni TMDB spisak</string>
     <string name="collections_editor_tmdb_network_id">ID mreže</string>
     <string name="collections_editor_tmdb_collection_id">ID zbirke</string>
@@ -349,8 +349,8 @@
     <string name="compose_auth_dont_have_account">Nemate nalog? </string>
     <string name="compose_auth_email">E-pošta</string>
     <string name="compose_auth_link_cancel">Odustani</string>
-    <string name="compose_auth_link_code_expired">Ovaj je kôd istekao.</string>
-    <string name="compose_auth_link_creating_code">Stvaranje kôda…</string>
+    <string name="compose_auth_link_code_expired">Ovaj je kod istekao.</string>
+    <string name="compose_auth_link_creating_code">Pravljenje koda…</string>
     <string name="compose_auth_link_failed">Prijava putem veze nije uspjela.</string>
     <string name="compose_auth_link_open">Otvorite nuvio.tv/link</string>
     <string name="compose_auth_link_open_failed">Otvaranje veze nije uspjelo.</string>
@@ -548,7 +548,7 @@
     <string name="settings_advanced_section_diagnostics">DIJAGNOSTIKA</string>
     <string name="settings_advanced_section_cache">KEŠ</string>
     <string name="settings_advanced_remember_last_profile">Zapamti zadnji profil</string>
-    <string name="settings_advanced_remember_last_profile_description">Zapamti zadnji izabrani profil pri pokretanju</string>
+    <string name="settings_advanced_remember_last_profile_description">Otvori zadnji izabrani profil pri pokretanju. Zaključani profil i dalje traži PIN.</string>
     <string name="settings_advanced_sentry_reports">Sentry izvještaji o rušenju</string>
     <string name="settings_advanced_sentry_reports_subtitle">Šalji izvještaje o rušenjima i ANR-ovima uz bezbjedan kontekst. Podrazumijevano je uključeno.</string>
     <string name="sentry_enable_dialog_title">Uključiti izvještaje o rušenju?</string>
@@ -560,7 +560,7 @@
     <string name="sentry_sent_title">Šalje se</string>
     <string name="sentry_sent_body">Rušenja, trenutni ANR-ovi, tragovi steka, verzija aplikacije, vrsta međuverzije, varijanta, metapodaci uređaja i OS-a, kao i sigurni mrežni tragovi s metodom, serverom, putanjom, statusom, trajanjem i vrstom izuzetaka.</string>
     <string name="sentry_not_sent_title">Ne šalje se</string>
-    <string name="sentry_not_sent_body">Lozinke, pristupni tokeni, tokeni za osvježavanje, tijela zahtjeva, tijela odgovora, zaglavlja, kolačići, snimci ekrana, hijerarhija prikaza, snimci sesija, sirova dijagnostika i vrijednosti upita ili fragmenata URL-a strima.</string>
+    <string name="sentry_not_sent_body">Lozinke, pristupni tokeni, tokeni za osvježavanje, tijela zahtjeva, tijela odgovora, zaglavlja, kolačići, snimci ekrana, hijerarhija prikaza, snimci sesija, sirova dijagnostika i vrijednosti upita ili fragmenata URL-a streama.</string>
     <string name="sentry_keep_enabled">Ostavi uključeno</string>
     <string name="sentry_turn_off">Isključi</string>
     <string name="sentry_turn_on">Uključi</string>
@@ -595,7 +595,7 @@
     <string name="settings_licenses_attributions_introdb_body">Nuvio koristi IntroDB API za vremenske oznake uvoda, rekapitulacija, odjavnih špica i najava koje pruža zajednica, a koje se koriste za kontrole preskakanja. Nuvio nije povezan s IntroDB-om niti ga IntroDB podržava.</string>
     <string name="settings_licenses_attributions_mpvkit_title">MPVKit</string>
     <string name="settings_licenses_attributions_mpvkit_body">Koristi se za reprodukciju na iOS verzijama.</string>
-    <string name="settings_licenses_attributions_mpvkit_license">Sam izvorni kôd MPVKit licenciran je pod LGPL v3.0. Paketi MPVKit, uključujući biblioteke libmpv i FFmpeg, takođe su licencirani pod LGPL v3.0.</string>
+    <string name="settings_licenses_attributions_mpvkit_license">Sam izvorni kod MPVKit licenciran je pod LGPL v3.0. Paketi MPVKit, uključujući biblioteke libmpv i FFmpeg, takođe su licencirani pod LGPL v3.0.</string>
     <string name="settings_licenses_attributions_exoplayer_title">AndroidX Media3 ExoPlayer 1.8.0</string>
     <string name="settings_licenses_attributions_exoplayer_body">Koristi se za reprodukciju na Android verzijama.</string>
     <string name="settings_licenses_attributions_exoplayer_license">Licencirano pod licencom Apache License, verzija 2.0.</string>
@@ -867,13 +867,13 @@
     <string name="settings_debrid_disconnect">Prekini vezu</string>
     <string name="settings_debrid_device_auth_connected">%1$s je povezan na ovom uređaju.</string>
     <string name="settings_debrid_device_auth_starting">Pokretanje bezbjedne prijave...</string>
-    <string name="settings_debrid_device_auth_instructions">Otvorite vezu i unesite ovaj kôd za odobrenje aplikacije Nuvio.</string>
-    <string name="settings_debrid_device_auth_code_copied">Kôd je kopiran.</string>
+    <string name="settings_debrid_device_auth_instructions">Otvorite vezu i unesite ovaj kod za odobrenje aplikacije Nuvio.</string>
+    <string name="settings_debrid_device_auth_code_copied">Kod je kopiran.</string>
     <string name="settings_debrid_device_auth_open">Otvori vezu</string>
     <string name="settings_debrid_device_auth_waiting">Čeka se odobrenje...</string>
     <string name="settings_debrid_device_auth_failed">Nije uspjelo pokretanje prijave.</string>
     <string name="settings_debrid_device_auth_missing_configuration">Ovaj način prijave nije konfigurisan u ovoj verziji.</string>
-    <string name="settings_debrid_device_auth_expired">Ovaj je kôd istekao. Pokušajte ponovo.</string>
+    <string name="settings_debrid_device_auth_expired">Ovaj je kod istekao. Pokušajte ponovo.</string>
     <string name="settings_debrid_section_instant_playback">PRIPREMA VEZA</string>
     <string name="settings_debrid_prepare_instant_playback">Pripremi veze</string>
     <string name="settings_debrid_prepare_instant_playback_description">Razriješi veze za reprodukciju prije početka reprodukcije.</string>
@@ -1168,7 +1168,7 @@
     <string name="settings_playback_section_stream_auto_play">AUTOMATSKA REPRODUKCIJA STREAMA</string>
     <string name="settings_playback_section_stream_selection">IZBOR STREAMA</string>
     <string name="settings_playback_section_subtitle_audio">TITL I ZVUK</string>
-    <string name="settings_playback_section_subtitle_rendering">RENDERIRANJE TITLOVA</string>
+    <string name="settings_playback_section_subtitle_rendering">RENDEROVANJE TITLOVA</string>
     <string name="settings_playback_selected_count">%1$d izabrano</string>
     <string name="settings_playback_show_loading_overlay">Sloj učitavanja</string>
     <string name="settings_playback_show_loading_overlay_description">Prikaži ekran učitavanja do pojave prvog video kadra.</string>
@@ -1252,7 +1252,7 @@
     <string name="settings_tmdb_personal_api_key">Lični API ključ</string>
     <string name="settings_tmdb_enable_enrichment">Omogući TMDB obogaćivanje</string>
     <string name="settings_tmdb_enable_enrichment_description">Koristite TMDB kao izvor metapodataka za poboljšanje podataka dodataka</string>
-    <string name="settings_tmdb_language_code_label">Kôd jezika</string>
+    <string name="settings_tmdb_language_code_label">Kod jezika</string>
     <string name="settings_tmdb_module_artwork">Ilustracije</string>
     <string name="settings_tmdb_module_artwork_description">Logotipi i pozadinske slike s TMDB-a</string>
     <string name="settings_tmdb_module_basic_info">Osnovne informacije</string>
@@ -1347,7 +1347,7 @@
     <string name="settings_simkl_missing_credentials">Nedostaje SIMKL_CLIENT_ID</string>
     <string name="settings_simkl_visit">Posjeti Simkl</string>
     <string name="settings_simkl_invalid_callback">Simkl nije prihvatio povratni poziv prijave. Pokušajte ponovo.</string>
-    <string name="settings_simkl_authorization_expired">Simkl kôd je istekao. Započnite ponovo.</string>
+    <string name="settings_simkl_authorization_expired">Simkl kod je istekao. Započnite ponovo.</string>
     <string name="settings_simkl_sign_in_failed">Nije uspjelo dovršavanje prijave na Simkl. Pokušajte ponovo.</string>
     <string name="settings_simkl_sync_now">Sinhronizuj sada</string>
     <string name="settings_simkl_sync_info_action">Kako sinhronizacija radi</string>
@@ -1801,7 +1801,7 @@
     <string name="trakt_invalid_token_response">Neispravni odgovor Trakt tokena</string>
     <string name="trakt_library_load_failed">Nije uspjelo učitavanje Trakt biblioteke</string>
     <string name="trakt_list_fallback_title">Spisak %1$d</string>
-    <string name="trakt_missing_auth_code">Trakt nije vratio autorizacijski kôd</string>
+    <string name="trakt_missing_auth_code">Trakt nije vratio autorizacioni kod</string>
     <string name="trakt_missing_credentials">Nedostaju podaci za prijavu na Trakt.</string>
     <string name="trakt_progress_load_failed">Nije uspjelo učitavanje Trakt napretka</string>
     <string name="trakt_public_list">Javni Trakt spisak</string>
@@ -2244,9 +2244,9 @@
     <string name="plugins_cd_delete_repo">Obriši repozitorijum plugina</string>
     <string name="plugins_cd_refresh_repo">Osvježi repozitorijum dodataka</string>
     <string name="plugins_empty_providers">Još nema dostupnih pružalaca.</string>
-    <string name="plugins_empty_repos_subtitle">Dodajte URL repozitorijuma da biste instalirali dodatke pružalaca za pronalaženje strimova.</string>
+    <string name="plugins_empty_repos_subtitle">Dodajte URL repozitorijuma da biste instalirali dodatke pružalaca     za pronalaženje streamova.</string>
     <string name="plugins_empty_repos_title">Još nema instaliranih repozitorijuma plugina.</string>
-    <string name="plugins_enable_globally_desc">Koristi pružaoce dodataka pri pronalaženju strimova.</string>
+    <string name="plugins_enable_globally_desc">Koristi pružaoce dodataka pri pronalaženju streamova.</string>
     <string name="plugins_enable_globally_title">Omogući pružaoce dodataka globalno</string>
     <string name="plugins_error_already_installed">Taj repozitorijum plugina je već instaliran.</string>
     <string name="plugins_error_enter_repo_url">Unesite URL repozitorijuma plugina.</string>
@@ -2478,7 +2478,7 @@
     <string name="stream_info_player_engine">Pogon reprodukcije</string>
     <string name="stream_info_server">Server</string>
     <string name="player_android_libmpv_output_gpu_next_desc">Moderan libmpv renderer s kvalitetnijom obradom.</string>
-    <string name="player_android_libmpv_output_gpu_desc">Kompatibilnostni renderer za uređaje s problemima s GPU next.</string>
+    <string name="player_android_libmpv_output_gpu_desc">Renderer za kompatibilnost s uređajima s problemima s GPU next.</string>
     <string name="lang_serbian_latin">Srpski (latinica)</string>
     <!-- Calendar and rewatch -->
     <string name="action_watch_again">Gledaj ponovo</string>
@@ -2556,7 +2556,7 @@
     <string name="player_still_watching_exit">Izlaz</string>
     <string name="player_still_watching_title">Još uvijek gledate?</string>
     <string name="compose_settings_page_layout">Izgled</string>
-    <string name="compose_settings_page_catalogs">Katalogi</string>
+    <string name="compose_settings_page_catalogs">Katalozi</string>
     <string name="compose_settings_root_about_description">Informacije o aplikaciji, ažuriranja i zasluge</string>
     <string name="compose_settings_root_layout_description">Početna stranica, kartice, pojedinosti, streamovi i navigacija</string>
 
@@ -2642,7 +2642,7 @@
     <string name="settings_continue_watching_click_action_details_desc">Otvori stranicu s pojedinostima naslova</string>
     <string name="settings_continue_watching_click_action_details_upcoming">Pojedinosti samo za predstojeće</string>
     <string name="settings_continue_watching_click_action_details_upcoming_desc">Otvori pojedinosti za epizode koje još nisu emitovane, a za ostale stream</string>
-    <string name="settings_continue_watching_click_action_stream">Otvori strim</string>
+    <string name="settings_continue_watching_click_action_stream">Otvori stream</string>
     <string name="settings_continue_watching_click_action_stream_desc">Izaberi izvor ili nastavi reprodukciju</string>
     <string name="settings_continue_watching_click_action_title">Pri izboru</string>
     <string name="settings_continue_watching_show_premieres_description">Prikaži prvu epizodu novih serija iz vaše biblioteke u Nastavi gledati.</string>
@@ -2701,7 +2701,7 @@
     <string name="settings_playback_page_player_description">Podrazumijevani plejer i mehanizam reprodukcije</string>
     <string name="settings_playback_page_skip">Preskakanje dijelova</string>
     <string name="settings_playback_page_skip_description">Preskoči uvode, sažetke i špice</string>
-    <string name="settings_playback_page_stream_selection">Izbor strima</string>
+    <string name="settings_playback_page_stream_selection">Izbor streama</string>
     <string name="settings_playback_page_stream_selection_description">Automatski izaberi streamove ili ponovo koristi posljednju vezu</string>
     <string name="settings_playback_page_subtitles">Titlove</string>
     <string name="settings_playback_page_subtitles_description">Jezici, stil i prikaz</string>
@@ -2710,7 +2710,7 @@
     <string name="settings_playback_page_video">Video</string>
     <string name="settings_playback_page_video_description">Dekodiranje, prikaz videa i HDR</string>
     <string name="settings_playback_remember_audio_delay">Zapamti kašnjenje zvuka po uređaju</string>
-    <string name="settings_playback_remember_audio_delay_description">Vrati kašnjenje zvuka iz plejera kada se ponovo koristi isti izlaz, kao zvučnik telefona, žične ili određene Bluetooth slušalice.</string>
+    <string name="settings_playback_remember_audio_delay_description">Vrati kašnjenje zvuka iz plejera kada se ponovo koristi isti izlaz, npr. zvučnik telefona, žičane slušalice ili pojedini Bluetooth uređaj.</string>
     <string name="settings_playback_remember_brightness">Zapamti osvijetljenost</string>
     <string name="settings_playback_remember_brightness_description">Kada je isključeno, reprodukcija počinje s trenutnom osvijetljenošću uređaja.</string>
     <string name="settings_playback_render_mode">ASS režim prikaza</string>
@@ -2740,7 +2740,7 @@
     <string name="subtitle_font_missing">Font nije dostupan na uređaju. Koristi se podrazumijevani font.</string>
     <string name="subtitle_font_mono">Monospace</string>
     <string name="subtitle_font_remove">Ukloni %1$s</string>
-    <string name="subtitle_font_sans">Bezserifni</string>
+    <string name="subtitle_font_sans">Beserifni</string>
     <string name="subtitle_font_serif">Serifni</string>
     <string name="subtitle_outline_width">Širina konture</string>
     <string name="subtitle_preview">Pregled</string>

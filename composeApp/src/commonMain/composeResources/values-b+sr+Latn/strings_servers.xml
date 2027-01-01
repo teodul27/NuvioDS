@@ -16,7 +16,7 @@
     <string name="servers_connect">Poveži</string>
     <string name="servers_connecting">Povezivanje…</string>
     <string name="servers_libraries">BIBLIOTEKE</string>
-    <string name="servers_libraries_description">Izabrane biblioteke pojavljuju se na početnoj stranici, u pretrazi i strimovima.</string>
+    <string name="servers_libraries_description">Izabrane biblioteke pojavljuju se na početnoj stranici, u pretrazi i streamovima.</string>
     <string name="servers_no_libraries">Za ovog korisnika nema dostupnih filmskih ili serijskih biblioteka.</string>
     <string name="servers_refresh_libraries">Osvježi biblioteke</string>
     <string name="servers_enabled">Uključeno</string>
@@ -104,7 +104,7 @@
     <string name="servers_choose_version">Izaberi verziju</string>
     <string name="servers_choose_audio">Izaberi zvuk</string>
     <string name="servers_choose_subtitles">Izaberi titlove</string>
-    <string name="servers_stream_failed">Strim sa servera nije mogao biti pokrenut.</string>
+    <string name="servers_stream_failed">Stream sa servera nije mogao biti pokrenut.</string>
     <string name="servers_sync_playback">Sinhronizuj reprodukciju</string>
     <string name="servers_playback_progress">Napredak reprodukcije</string>
     <string name="servers_mark_watched">Označi kao pogledano</string>
@@ -151,7 +151,7 @@
     <string name="servers_catalog_metadata">Koristi metapodatke dodatka</string>
     <string name="servers_catalog_metadata_description">Naslovi se otvaraju sa detaljima vaših dodataka i sinhronizuju kao drugi katalozi, dok se reprodukcija i pogledane oznake i dalje šalju na %1$s.</string>
     <string name="servers_code_copied">Kod je kopiran</string>
-    <string name="servers_enabled_description">Prikaži ovaj server na Početnoj stranici, u pretrazi i strimovima.</string>
+    <string name="servers_enabled_description">Prikaži ovaj server na Početnoj stranici, u pretrazi i streamovima.</string>
     <string name="servers_error_address">Unesite ispravnu adresu servera.</string>
     <string name="servers_error_auth">Neispravno korisničko ime ili lozinka.</string>
     <string name="servers_error_failed">Povezivanje sa serverom nije uspjelo.</string>
@@ -171,7 +171,7 @@
     <string name="servers_pin_title">PIN za %1$s</string>
     <string name="servers_pin_wrong">Pogrešan PIN. Pokušajte ponovo.</string>
     <string name="servers_play_method_direct_play">Direktna reprodukcija</string>
-    <string name="servers_play_method_direct_stream">Direktni strim</string>
+    <string name="servers_play_method_direct_stream">Direktni stream</string>
     <string name="servers_play_method_transcode">Transkodiranje</string>
     <string name="servers_playback_failed">Reprodukcija sa servera nije mogla biti pokrenuta.</string>
     <string name="servers_remove_confirm_message">To vas odjavljuje sa %1$s na ovom uređaju. Server možete ponovo dodati bilo kad.</string>
