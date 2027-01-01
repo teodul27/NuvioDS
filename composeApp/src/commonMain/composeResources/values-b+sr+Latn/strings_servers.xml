@@ -72,7 +72,7 @@
     <string name="servers_scanning">Pretraživanje servera…</string>
     <string name="servers_not_configured">Server nije podešen.</string>
     <string name="servers_configure">Podesi server</string>
-    <string name="servers_configure_first">Najpre podesite server.</string>
+    <string name="servers_configure_first">Najprije podesite server.</string>
     <string name="servers_load_failed">Sadržaj servera nije mogao biti učitan.</string>
     <string name="servers_empty_libraries">Na ovom serveru nema dostupnih biblioteka.</string>
     <string name="servers_empty_items">Na ovom serveru nema stavki.</string>
@@ -203,7 +203,7 @@
     <string name="silo_finding">Traženje Silo servera…</string>
     <string name="silo_new_code">Novi kod</string>
     <string name="silo_password_subtitle">Prijavite se sa svojim %1$s nalogom.</string>
-    <string name="silo_profile_kids">Dječiji</string>
+    <string name="silo_profile_kids">Dječji</string>
     <string name="silo_profiles_title">Ko gleda?</string>
     <string name="silo_use_code">Koristi kod</string>
     <string name="silo_use_password">Koristi lozinku</string>

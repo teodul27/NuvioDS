@@ -66,7 +66,7 @@
     <string name="party_kick_confirm">Izbaciti ovog učesnika?</string>
     <string name="party_kicked">Izbačeni ste iz sobe.</string>
     <string name="party_transfer_host">Prenesi domaćinstvo</string>
-    <string name="party_host_transferred">Domaćinstvo je preneto.</string>
+    <string name="party_host_transferred">Domaćinstvo je prenijeto.</string>
     <string name="party_settings">Podešavanja sobe</string>
     <string name="party_auto_play">Automatska reprodukcija</string>
     <string name="party_auto_play_description">Svi učesnici nastavljaju kada se sljedeća epizoda pripremi.</string>
