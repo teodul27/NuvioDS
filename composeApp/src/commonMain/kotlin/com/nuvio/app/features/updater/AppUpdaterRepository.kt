@@ -32,7 +32,7 @@ internal data class GitHubAssetDto(
 internal class NoChannelReleaseException : IllegalStateException()
 
 internal object AppUpdaterRepository {
-    private val dsBetaTag = Regex("^v?\\d+\\.\\d+\\.\\d+-beta\\.\\d+\\.ds\\.\\d+$")
+    private val dsReleaseTag = Regex("^v?\\d+\\.\\d+\\.\\d+(?:-beta\\.\\d+\\.ds\\.|-ds\\.)\\d+$")
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
@@ -72,7 +72,7 @@ internal object AppUpdaterRepository {
             UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
         }
         return ReleaseSelector.eligibleReleases(
-            releases.filter { dsBetaTag.matches(it.tagName.orEmpty()) },
+            releases.filter { dsReleaseTag.matches(it.tagName.orEmpty()) },
             channel,
         ).firstNotNullOfOrNull { release ->
             val asset = chooseBestApkAsset(release.assets, supportedAbis) ?: return@firstNotNullOfOrNull null

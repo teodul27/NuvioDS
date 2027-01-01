@@ -1,4 +1,4 @@
-name: Nuvio DS — Build official beta
+name: Nuvio DS — Build from official release
 
 on:
   workflow_dispatch:
@@ -30,11 +30,12 @@ jobs:
     outputs:
       should_build: ${{ steps.strategy.outputs.sync }}
       upstream_tag: ${{ steps.strategy.outputs.upstream_tag }}
+      upstream_channel: ${{ steps.strategy.outputs.upstream_channel }}
       ds_version: ${{ steps.strategy.outputs.ds_version }}
       ds_tag: ${{ steps.strategy.outputs.ds_tag }}
       version_code: ${{ steps.version.outputs.code }}
     env:
-      DS_REVISION: 7
+      DS_REVISION: 8
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out fork
@@ -42,17 +43,26 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Find published upstream beta
+      - name: Test upstream release selection
+        run: python3 .github/scripts/test-ds-upstream-selection.py
+
+      - name: Find published upstream release
         id: strategy
         run: |
           set -euo pipefail
-          gh api 'repos/NuvioMedia/NuvioMobile/releases?per_page=100' > "$RUNNER_TEMP/upstream-releases.json"
-          tag="$(jq -er '[.[] | select(.draft == false and .prerelease == true and
-            (.tag_name | test("^[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[0-9]+$"))) |
-            select(.published_at != null)] | sort_by(.published_at) | last | .tag_name' "$RUNNER_TEMP/upstream-releases.json")"
-          ds_version="${tag}.ds.${DS_REVISION}"
+          gh api --paginate --slurp 'repos/NuvioMedia/NuvioMobile/releases?per_page=100' > "$RUNNER_TEMP/upstream-releases.json"
+          selected="$(jq -ef .github/scripts/select-ds-upstream.jq "$RUNNER_TEMP/upstream-releases.json")"
+          tag="$(jq -er '.tag' <<< "$selected")"
+          channel="$(jq -er '.channel' <<< "$selected")"
+          upstream_version="${tag#v}"
+          if [[ "$channel" == beta ]]; then
+            ds_version="${upstream_version}.ds.${DS_REVISION}"
+          else
+            ds_version="${upstream_version}-ds.${DS_REVISION}"
+          fi
           ds_tag="v${ds_version}"
           echo "upstream_tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "upstream_channel=$channel" >> "$GITHUB_OUTPUT"
           echo "ds_version=$ds_version" >> "$GITHUB_OUTPUT"
           echo "ds_tag=$ds_tag" >> "$GITHUB_OUTPUT"
           if gh api -i "repos/${GITHUB_REPOSITORY}/releases/tags/${ds_tag}" > "$RUNNER_TEMP/existing-release" 2> "$RUNNER_TEMP/release-error"; then
@@ -67,7 +77,7 @@ jobs:
           fi
           echo "sync=true" >> "$GITHUB_OUTPUT"
 
-      - name: Check out the official beta tag
+      - name: Check out the official release tag
         if: steps.strategy.outputs.sync == 'true'
         run: |
           set -euo pipefail
@@ -236,7 +246,7 @@ jobs:
           echo "Finding the published reference APK."
           gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
           reference="$(jq -r '[add[] | select(.draft == false and .prerelease == true and
-            (.tag_name | test("^v?[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[0-9]+\\.ds\\.[0-9]+$"))) |
+            (.tag_name | test("^v?[0-9]+\\.[0-9]+\\.[0-9]+(-beta\\.[0-9]+\\.ds\\.|-ds\\.)[0-9]+$"))) |
             select(.published_at != null)] | sort_by(.published_at) | last | .tag_name // ""' "$RUNNER_TEMP/releases.json")"
           if [[ -z "$reference" ]]; then
             reference=v1.1.0-debug
@@ -300,6 +310,7 @@ jobs:
         if: inputs.dry_run != true
         env:
           UPSTREAM_TAG: ${{ needs.beta.outputs.upstream_tag }}
+          UPSTREAM_CHANNEL: ${{ needs.beta.outputs.upstream_channel }}
           DS_TAG: ${{ needs.beta.outputs.ds_tag }}
           VERSION_CODE: ${{ needs.beta.outputs.version_code }}
           APK_PATH: ${{ steps.apk.outputs.path }}
@@ -323,9 +334,9 @@ jobs:
           print("\n".join(lines).strip())
           PYEOF
           {
-            printf 'Nuvio DS build based on official Nuvio beta %s.\n\n' "$UPSTREAM_TAG"
+            printf 'Nuvio DS build based on official Nuvio %s %s.\n\n' "$UPSTREAM_CHANNEL" "$UPSTREAM_TAG"
             if [[ -n "$(tr -d '[:space:]' < "$RUNNER_TEMP/changes")" ]]; then
-              printf 'Changes in the official beta:\n'
+              printf 'Changes in the official release:\n'
               cat "$RUNNER_TEMP/changes"
               printf '\n'
             fi
