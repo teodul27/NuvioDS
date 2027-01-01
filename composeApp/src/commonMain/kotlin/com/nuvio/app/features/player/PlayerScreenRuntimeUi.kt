@@ -711,29 +711,18 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         onNightModeChanged = { mode -> setNightMode(mode) },
         showSubtitleModal = showSubtitleModal,
         subtitleTracks = serverSubtitleTracks.ifEmpty { subtitleTracks },
-        aiSubtitleTracks = subtitleTracks + serverSubtitleTracks,
         selectedSubtitleIndex = if (serverSubtitleTracks.isEmpty()) {
             selectedSubtitleIndex
         } else {
             serverSubtitleTracks.firstOrNull { it.isSelected }?.index ?: -1
         },
         addonSubtitles = visibleAddonSubtitles,
-        aiSubtitleSources = addonSubtitles,
         selectedAddonSubtitleId = selectedAddonSubtitleId,
         isLoadingAddonSubtitles = isLoadingAddonSubtitles,
         subtitleStyle = activeSubtitleStyle,
         subtitleDelayMs = subtitleDelayMs,
         selectedAddonSubtitle = selectedAddonSubtitle,
         subtitleAutoSyncState = subtitleAutoSyncState,
-        isAiTranslationInProgress = aiSubtitleTranslationInProgress,
-        aiTranslationError = aiSubtitleTranslationError,
-        isGeminiApiKeyConfigured = remember(showSubtitleModal) {
-            AiSubtitleSettingsRepository.geminiApiKey()?.isNotBlank() == true
-        },
-        isAiAudioGenerationConfigured = remember(showSubtitleModal) {
-            AiSubtitleSettingsRepository.groqApiKey()?.isNotBlank() == true &&
-                AiSubtitleSettingsRepository.geminiApiKey()?.isNotBlank() == true
-        },
         onBuiltInSubtitleTrackSelected = { index -> selectBuiltInSubtitleByUser(index) },
         onAddonSubtitleSelected = { addon -> selectAddonSubtitleByUser(addon) },
         onAddonSubtitleLongPress = { addon -> openSubtitleSyncPanel(addon) },
@@ -749,8 +738,6 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         onAutoSyncCapture = { captureSubtitleAutoSyncTime() },
         onAutoSyncCueSelected = { cue -> applySubtitleAutoSyncCue(cue) },
         onAutoSyncReload = { loadSubtitleAutoSyncCues(force = true) },
-        onAiTranslateSubtitle = { source, target -> translateAddonSubtitle(source, target) },
-        onAiGenerateFromAudio = { target -> generateSubtitleFromAudio(target) },
         onSubtitleModalDismissed = {
             subtitleSyncPanel = null
             showSubtitleModal = false

@@ -38,7 +38,6 @@ internal class AudioSyncDecoder(
     private val allowVendorDecoders: Boolean = true,
     /** Called once per audio format that has no usable decoder. */
     private val onUnsupportedFormat: (mimeType: String) -> Unit = {},
-    private val pcmSink: ((mono: FloatArray, frames: Int, sampleRate: Int, mediaTimeUs: Long) -> Unit)? = null,
 ) {
     private sealed interface Item {
         class Sample(val format: Format, val timeUs: Long, val data: ByteArray) : Item
@@ -354,7 +353,6 @@ internal class AudioSyncDecoder(
         recordPcm(mediaTimeUs)
         if (mono.size < frames) mono = FloatArray(frames)
         PcmDownmix.toMono(buffer, buffer.position(), frames, channels, outputFloat, centerIndex, mono)
-        pcmSink?.invoke(mono.copyOf(frames), frames, rate, mediaTimeUs)
         analyzer?.accept(mono, frames, rate, mediaTimeUs)
     }
 

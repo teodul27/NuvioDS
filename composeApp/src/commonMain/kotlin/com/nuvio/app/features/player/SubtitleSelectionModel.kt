@@ -117,19 +117,6 @@ internal fun buildSubtitleSelectionOptions(
     return builtInOptions + addonOptions
 }
 
-internal fun missingPreferredSubtitleTarget(
-    preferredLanguages: List<String>,
-    subtitleTracks: List<SubtitleTrack>,
-    addonSubtitles: List<AddonSubtitle>,
-): String? {
-    val targets = preferredLanguages.mapNotNull { it.toPreferredSubtitleKey() }.distinct()
-    if (targets.isEmpty()) return null
-    if (targets.any { target -> buildSubtitleSelectionOptions(target, subtitleTracks, addonSubtitles).isNotEmpty() }) {
-        return null
-    }
-    return targets.first()
-}
-
 internal fun subtitleOptionsRailEmptyContent(
     selectedLanguageKey: String,
     hasAvailableLanguages: Boolean,

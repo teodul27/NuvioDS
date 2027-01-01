@@ -37,9 +37,6 @@ import com.nuvio.app.features.notifications.EpisodeReleaseNotificationPlatform
 import com.nuvio.app.features.notifications.EpisodeReleaseNotificationsStorage
 import com.nuvio.app.features.player.PlayerSettingsStorage
 import com.nuvio.app.features.player.PlayerTrackPreferenceStorage
-import com.nuvio.app.features.player.AiSubtitleCredentialStorage
-import com.nuvio.app.features.player.AiSubtitleFileStorage
-import com.nuvio.app.features.player.AiSubtitleAudioGenerator
 import com.nuvio.app.features.player.ExternalPlayerPlatform
 import com.nuvio.app.features.player.SubtitleFileCache
 import com.nuvio.app.features.player.PlayerPictureInPictureManager
@@ -145,9 +142,6 @@ open class MainActivity : AppCompatActivity() {
         ServerStorage.initialize(applicationContext)
         PlatformMdbListSyncStorage.initialize(applicationContext)
         SimklAuthStorage.initialize(applicationContext)
-        AiSubtitleCredentialStorage.initialize(applicationContext)
-        AiSubtitleFileStorage.initialize(applicationContext)
-        AiSubtitleAudioGenerator.initialize(applicationContext)
         SimklSyncStorage.initialize(applicationContext)
         LibraryDisplaySettingsStorage.initialize(applicationContext)
         ContinueWatchingPreferencesStorage.initialize(applicationContext)
