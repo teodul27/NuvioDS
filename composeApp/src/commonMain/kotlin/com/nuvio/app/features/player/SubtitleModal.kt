@@ -29,8 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,12 +58,6 @@ import nuvio.composeapp.generated.resources.compose_player_none
 import nuvio.composeapp.generated.resources.compose_player_style
 import nuvio.composeapp.generated.resources.compose_player_subtitles
 import nuvio.composeapp.generated.resources.settings_playback_option_forced
-import nuvio.composeapp.generated.resources.player_ai_subtitle_error
-import nuvio.composeapp.generated.resources.player_ai_subtitle_no_key
-import nuvio.composeapp.generated.resources.player_ai_subtitle_source
-import nuvio.composeapp.generated.resources.player_ai_subtitle_working
-import nuvio.composeapp.generated.resources.player_ai_subtitle_audio
-import nuvio.composeapp.generated.resources.player_ai_subtitle_translate
 import nuvio.composeapp.generated.resources.subtitle_language_unknown
 import org.jetbrains.compose.resources.stringResource
 
@@ -73,10 +65,8 @@ import org.jetbrains.compose.resources.stringResource
 fun SubtitleModal(
     visible: Boolean,
     subtitleTracks: List<SubtitleTrack>,
-    aiSubtitleTracks: List<SubtitleTrack>,
     selectedSubtitleIndex: Int,
     addonSubtitles: List<AddonSubtitle>,
-    aiSubtitleSources: List<AddonSubtitle>,
     selectedAddonSubtitleId: String?,
     isLoadingAddonSubtitles: Boolean,
     preferredSubtitleLanguage: String,
@@ -85,10 +75,6 @@ fun SubtitleModal(
     subtitleDelayMs: Int,
     selectedAddonSubtitle: AddonSubtitle?,
     subtitleAutoSyncState: SubtitleAutoSyncUiState,
-    isAiTranslationInProgress: Boolean,
-    aiTranslationError: String?,
-    isGeminiApiKeyConfigured: Boolean,
-    isAiAudioGenerationConfigured: Boolean,
     onBuiltInTrackSelected: (Int) -> Unit,
     onAddonSubtitleSelected: (AddonSubtitle) -> Unit,
     onAddonSubtitleLongPress: (AddonSubtitle) -> Unit,
@@ -98,8 +84,6 @@ fun SubtitleModal(
     onAutoSyncCapture: () -> Unit,
     onAutoSyncCueSelected: (SubtitleSyncCue) -> Unit,
     onAutoSyncReload: () -> Unit,
-    onAiTranslateSubtitle: (AddonSubtitle, String) -> Unit,
-    onAiGenerateFromAudio: (String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     supportsAssStyleCustomization: Boolean = false,
@@ -119,13 +103,6 @@ fun SubtitleModal(
     val preferredLanguages = remember(preferredSubtitleLanguage, secondaryPreferredSubtitleLanguage) {
         preferredSubtitleTargets(preferredSubtitleLanguage, secondaryPreferredSubtitleLanguage)
     }
-    val aiTargetLanguage = remember(
-        preferredLanguages,
-        subtitleTracksStructureKey(aiSubtitleTracks),
-        addonSubtitlesStructureKey(aiSubtitleSources),
-    ) {
-        missingPreferredSubtitleTarget(preferredLanguages, aiSubtitleTracks, aiSubtitleSources)
-    }
     val filtersToPreferredLanguages = subtitleStyle.showOnlyPreferredLanguages && preferredLanguages.isNotEmpty()
     val subtitleStructureKey = subtitleTracksStructureKey(subtitleTracks)
     val addonStructureKey = addonSubtitlesStructureKey(addonSubtitles)
@@ -135,7 +112,6 @@ fun SubtitleModal(
         preferredLanguages,
         filtersToPreferredLanguages,
         playbackLanguageKey,
-        aiTargetLanguage,
     ) {
         buildSubtitleLanguageItems(
             subtitleTracks = subtitleTracks,
@@ -143,20 +119,13 @@ fun SubtitleModal(
             preferredLanguages = preferredLanguages,
             showOnlyPreferredLanguages = filtersToPreferredLanguages,
             selectedLanguageKey = playbackLanguageKey,
-        ).let { items ->
-            if (aiTargetLanguage != null && items.none { it.key == aiTargetLanguage }) {
-                items + SubtitleLanguageItem(aiTargetLanguage, 0)
-            } else {
-                items
-            }
-        }
+        )
     }
     var activeLanguageKey by remember(visible) {
         mutableStateOf(
             playbackLanguageKey.takeIf { key ->
                 key != SubtitleOffLanguageKey && languageItems.any { it.key == key }
             }
-                ?: aiTargetLanguage?.takeIf { key -> languageItems.any { it.key == key } }
                 ?: playbackLanguageKey.takeIf { key -> languageItems.any { it.key == key } }
                 ?: languageItems.firstOrNull { it.key != SubtitleOffLanguageKey }?.key
                 ?: SubtitleOffLanguageKey,
@@ -283,24 +252,9 @@ fun SubtitleModal(
                                     }
 
                                     SubtitleOptionsRailEmptyContent.NO_SUBTITLES -> {
-                                        if (activeLanguageKey == aiTargetLanguage) {
-                                            AiSubtitleFallback(
-                                                sources = aiSubtitleSources.filter {
-                                                    subtitleLanguageKey(it.language) != aiTargetLanguage
-                                                },
-                                                targetLanguage = aiTargetLanguage,
-                                                isTranslating = isAiTranslationInProgress,
-                                                error = aiTranslationError,
-                                                hasApiKey = isGeminiApiKeyConfigured,
-                                                isAudioGenerationConfigured = isAiAudioGenerationConfigured,
-                                                onTranslate = onAiTranslateSubtitle,
-                                                onGenerateFromAudio = onAiGenerateFromAudio,
-                                            )
-                                        } else {
-                                            SubtitleRailEmptyState(
-                                                text = stringResource(Res.string.compose_player_no_subtitles_found),
-                                            )
-                                        }
+                                        SubtitleRailEmptyState(
+                                            text = stringResource(Res.string.compose_player_no_subtitles_found),
+                                        )
                                     }
                                 }
                             }
@@ -379,76 +333,6 @@ fun SubtitleModal(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .offset(y = 40.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun AiSubtitleFallback(
-    sources: List<AddonSubtitle>,
-    targetLanguage: String?,
-    isTranslating: Boolean,
-    error: String?,
-    hasApiKey: Boolean,
-    isAudioGenerationConfigured: Boolean,
-    onTranslate: (AddonSubtitle, String) -> Unit,
-    onGenerateFromAudio: (String) -> Unit,
-) {
-    val target = targetLanguage ?: return
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (isTranslating) {
-            CircularProgressIndicator()
-            Text(
-                text = stringResource(Res.string.player_ai_subtitle_working),
-                color = MaterialTheme.nuvio.colors.textMuted,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        } else if (sources.isEmpty()) {
-            SubtitleRailEmptyState(text = stringResource(Res.string.compose_player_no_subtitles_found))
-            Button(
-                onClick = { onGenerateFromAudio(target) },
-                enabled = isAudioGenerationConfigured && !isTranslating,
-            ) {
-                Text(stringResource(Res.string.player_ai_subtitle_audio))
-            }
-        } else {
-            Text(
-                text = stringResource(Res.string.player_ai_subtitle_translate),
-                color = MaterialTheme.nuvio.colors.textMuted,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (!hasApiKey) {
-                Text(
-                    text = stringResource(Res.string.player_ai_subtitle_no_key),
-                    color = MaterialTheme.nuvio.colors.textMuted,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            sources.forEach { source ->
-                val sourceName = source.title?.takeIf(String::isNotBlank)
-                    ?: source.display.takeIf(String::isNotBlank)
-                    ?: languageLabelForCode(source.language)
-                Button(
-                    onClick = { onTranslate(source, target) },
-                    enabled = hasApiKey && !isTranslating,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.player_ai_subtitle_source, sourceName),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-        error?.takeIf(String::isNotBlank)?.let {
-            Text(
-                text = stringResource(Res.string.player_ai_subtitle_error, it),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
             )
         }
     }
