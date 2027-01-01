@@ -22,12 +22,12 @@ class UpdatePreferencesTest {
     }
 
     @Test
-    fun stablePreferenceMigratesToBetaAndClearsIgnoredRelease() {
+    fun stablePreferencePersists() {
         AppUpdaterPlatform.setUpdateChannel("stable")
         AppUpdaterPlatform.setIgnoredTag("1.2.0")
-        assertEquals(UpdateChannel.BETA, UpdatePreferences().channel.value)
-        assertEquals("beta", AppUpdaterPlatform.getUpdateChannel())
-        assertNull(AppUpdaterPlatform.getIgnoredTag())
+        assertEquals(UpdateChannel.STABLE, UpdatePreferences().channel.value)
+        assertEquals("stable", AppUpdaterPlatform.getUpdateChannel())
+        assertEquals("1.2.0", AppUpdaterPlatform.getIgnoredTag())
     }
 
     @Test
@@ -44,5 +44,14 @@ class UpdatePreferencesTest {
         AppUpdaterPlatform.setUpdateChannel("unknown")
         assertEquals(UpdateChannel.BETA, UpdatePreferences().channel.value)
         assertEquals("beta", AppUpdaterPlatform.getUpdateChannel())
+    }
+
+    @Test
+    fun switchingChannelPersistsAndClearsIgnoredRelease() {
+        val preferences = UpdatePreferences()
+        AppUpdaterPlatform.setIgnoredTag("1.2.0")
+        preferences.setChannel(UpdateChannel.STABLE)
+        assertEquals(UpdateChannel.STABLE, UpdatePreferences().channel.value)
+        assertNull(AppUpdaterPlatform.getIgnoredTag())
     }
 }

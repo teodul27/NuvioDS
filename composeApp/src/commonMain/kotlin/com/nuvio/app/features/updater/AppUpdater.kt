@@ -29,6 +29,7 @@ data class AppUpdate(
     val assetName: String,
     val assetUrl: String,
     val assetSizeBytes: Long?,
+    val versionCode: Int? = null,
 )
 
 data class AppUpdaterUiState(
@@ -110,7 +111,8 @@ class AppUpdaterController internal constructor(
             if (channel != preferences.channel.value) return@launch
 
             result.onSuccess { update ->
-                val remoteNewer = VersionUtils.isRemoteNewer(update.tag, AppVersionConfig.VERSION_NAME)
+                val remoteNewer = VersionUtils.isRemoteNewer(update.tag, AppVersionConfig.VERSION_NAME) &&
+                    (update.versionCode ?: 0) > AppVersionConfig.VERSION_CODE
                 val ignored = ignoredTag != null && ignoredTag == update.tag
                 val shouldShowDialog = remoteNewer && (force || !ignored)
 
@@ -163,7 +165,10 @@ class AppUpdaterController internal constructor(
     }
 
     private suspend fun noUpdateMessage(channel: UpdateChannel): String = getString(
-        if (channel == UpdateChannel.STABLE && VersionUtils.isPrerelease(AppVersionConfig.VERSION_NAME)) {
+        if (channel == UpdateChannel.STABLE &&
+            VersionUtils.isPrerelease(AppVersionConfig.VERSION_NAME) &&
+            VersionUtils.parse(AppVersionConfig.VERSION_NAME)?.prerelease?.firstOrNull() != "ds"
+        ) {
             Res.string.updates_waiting_for_stable
         } else {
             Res.string.updates_latest_version

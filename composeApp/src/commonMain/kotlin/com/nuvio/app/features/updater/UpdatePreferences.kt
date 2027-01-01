@@ -5,13 +5,12 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal class UpdatePreferences {
     private val storedChannel = UpdateChannel.fromStoredValue(AppUpdaterPlatform.getUpdateChannel())
-    private val _channel = MutableStateFlow(UpdateChannel.BETA)
+    private val _channel = MutableStateFlow(storedChannel ?: UpdateChannel.BETA)
     val channel = _channel.asStateFlow()
 
     init {
-        if (storedChannel != UpdateChannel.BETA && AppUpdaterPlatform.isSupported) {
+        if (storedChannel == null && AppUpdaterPlatform.isSupported) {
             AppUpdaterPlatform.setUpdateChannel(_channel.value.storedValue)
-            if (storedChannel != null) AppUpdaterPlatform.setIgnoredTag(null)
         }
     }
 
