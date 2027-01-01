@@ -62,7 +62,7 @@ internal fun UpdateChannelSettingsRow(isTablet: Boolean) {
             Column(
                 modifier = Modifier.selectableGroup().verticalScroll(rememberScrollState()),
             ) {
-                listOf(UpdateChannel.BETA).forEach { option ->
+                listOf(UpdateChannel.STABLE, UpdateChannel.BETA).forEach { option ->
                     Row(
                         modifier = Modifier.fillMaxWidth().selectable(
                             selected = option == channel,

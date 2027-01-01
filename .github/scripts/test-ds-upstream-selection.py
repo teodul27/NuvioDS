@@ -17,9 +17,9 @@ def release(tag, published, prerelease, draft=False):
     }
 
 
-def select(pages):
+def select(pages, channel):
     return subprocess.run(
-        ["jq", "-ef", str(SELECTOR)],
+        ["jq", "-f", str(SELECTOR), "--arg", "channel", channel],
         input=json.dumps(pages),
         text=True,
         capture_output=True,
@@ -33,7 +33,7 @@ class UpstreamSelectionTest(unittest.TestCase):
             [release("1.2.0", "2027-01-03T00:00:00Z", False)],
             [release("1.1.0-beta.1", "2027-01-01T00:00:00Z", True),
              release("1.1.0-beta.2", "2027-01-02T00:00:00Z", True)],
-        ])
+        ], "beta")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"tag": "1.1.0-beta.2", "channel": "beta"})
 
@@ -44,16 +44,20 @@ class UpstreamSelectionTest(unittest.TestCase):
             release("1.3.0-rc.1", "2027-01-04T00:00:00Z", True),
             release("1.1.0", "2027-01-01T00:00:00Z", False),
             release("1.2.0", "2027-01-02T00:00:00Z", False),
-        ]])
+        ]], "stable")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"tag": "1.2.0", "channel": "stable"})
 
-    def test_no_published_candidate_is_an_error(self):
-        result = select([[release("1.2.0-beta.1", None, True)]])
-        self.assertNotEqual(result.returncode, 0)
+    def test_missing_channel_returns_null(self):
+        result = select([[release("1.2.0-beta.1", None, True)]], "beta")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIsNone(json.loads(result.stdout))
+
+    def test_unknown_channel_is_an_error(self):
+        self.assertNotEqual(select([[]], "unknown").returncode, 0)
 
     def test_v_prefixed_stable_tags_are_accepted(self):
-        result = select([[release("v1.2.0", "2027-01-02T00:00:00Z", False)]])
+        result = select([[release("v1.2.0", "2027-01-02T00:00:00Z", False)]], "stable")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"tag": "v1.2.0", "channel": "stable"})
 

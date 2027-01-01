@@ -91,11 +91,20 @@ class AppUpdaterControllerTest {
     }
 
     @Test
-    fun previouslyStoredStableChannelMigratesToBeta() {
+    fun previouslyStoredStableChannelIsRetained() {
         AppUpdaterPlatform.setUpdateChannel(UpdateChannel.STABLE.storedValue)
         val migrated = UpdatePreferences()
-        assertEquals(UpdateChannel.BETA, migrated.channel.value)
-        assertEquals(UpdateChannel.BETA.storedValue, AppUpdaterPlatform.getUpdateChannel())
+        assertEquals(UpdateChannel.STABLE, migrated.channel.value)
+        assertEquals(UpdateChannel.STABLE.storedValue, AppUpdaterPlatform.getUpdateChannel())
+    }
+
+    @Test
+    fun newerTagWithNonIncreasingAndroidCodeIsNotOffered() {
+        val controller = controller {
+            Result.success(update("999.0.0").copy(versionCode = AppVersionConfig.VERSION_CODE))
+        }
+        controller.checkForUpdates(force = true, showNoUpdateFeedback = false)
+        assertFalse(controller.uiState.value.isUpdateAvailable)
     }
 
     private fun controller(fetch: suspend (UpdateChannel) -> Result<AppUpdate>) =
@@ -109,5 +118,6 @@ class AppUpdaterControllerTest {
         assetName = "app.apk",
         assetUrl = "https://example.com/app.apk",
         assetSizeBytes = null,
+        versionCode = Int.MAX_VALUE,
     )
 }

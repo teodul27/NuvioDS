@@ -33,49 +33,63 @@ internal class NoChannelReleaseException : IllegalStateException()
 
 internal object AppUpdaterRepository {
     private val dsReleaseTag = Regex("^v?\\d+\\.\\d+\\.\\d+(?:-beta\\.\\d+\\.ds\\.|-ds\\.)\\d+$")
+    private val stableDsReleaseTag = Regex("^v?\\d+\\.\\d+\\.\\d+-ds\\.\\d+$")
+    private val versionCodePattern = Regex("(?m)^NuvioDS-VersionCode: (\\d+)\\s*$")
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
     }
 
     suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
-        val response = httpRequestRaw(
-            method = "GET",
-            url = "https://api.github.com/repos/teodul27/NuvioDS/${releasePath(channel)}",
-            headers = mapOf(
-                "Accept" to "application/vnd.github+json",
-                "User-Agent" to "NuvioMobile",
-            ),
-            body = "",
-        )
-        currentCoroutineContext().ensureActive()
-        if (response.status == 404) throw NoChannelReleaseException()
-        if (response.status !in 200..299) {
-            error(getString(Res.string.updates_github_api_error, response.status))
-        }
-        selectUpdate(response.body, channel, AppUpdaterPlatform.getSupportedAbis())
+        val releases = mutableListOf<GitHubReleaseDto>()
+        var page = 1
+        var hasMore: Boolean
+        do {
+            val response = httpRequestRaw(
+                method = "GET",
+                url = "https://api.github.com/repos/teodul27/NuvioDS/releases?per_page=100&page=$page",
+                headers = mapOf(
+                    "Accept" to "application/vnd.github+json",
+                    "User-Agent" to "NuvioMobile",
+                ),
+                body = "",
+            )
+            currentCoroutineContext().ensureActive()
+            if (response.status == 404) throw NoChannelReleaseException()
+            if (response.status !in 200..299) {
+                error(getString(Res.string.updates_github_api_error, response.status))
+            }
+            val batch = json.decodeFromString<List<GitHubReleaseDto>>(response.body)
+            releases.addAll(batch)
+            hasMore = batch.size == 100
+            page++
+        } while (hasMore)
+        selectUpdate(releases, channel, AppUpdaterPlatform.getSupportedAbis())
             ?: throw NoChannelReleaseException()
-    }
-
-    internal fun releasePath(channel: UpdateChannel): String = when (channel) {
-        UpdateChannel.STABLE -> "releases/latest"
-        UpdateChannel.BETA -> "releases?per_page=100"
     }
 
     internal fun selectUpdate(
         responseBody: String,
         channel: UpdateChannel,
         supportedAbis: List<String>,
+    ): AppUpdate? = selectUpdate(json.decodeFromString<List<GitHubReleaseDto>>(responseBody), channel, supportedAbis)
+
+    private fun selectUpdate(
+        releases: List<GitHubReleaseDto>,
+        channel: UpdateChannel,
+        supportedAbis: List<String>,
     ): AppUpdate? {
-        val releases = when (channel) {
-            UpdateChannel.STABLE -> listOf(json.decodeFromString<GitHubReleaseDto>(responseBody))
-            UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
+        val managed = releases.filter { dsReleaseTag.matches(it.tagName.orEmpty()) }
+        val sorted = ReleaseSelector.eligibleReleases(managed, UpdateChannel.BETA)
+        val candidates = when (channel) {
+            UpdateChannel.STABLE -> sorted.filter { stableDsReleaseTag.matches(it.tagName.orEmpty()) }
+            UpdateChannel.BETA -> sorted.filterNot { stableDsReleaseTag.matches(it.tagName.orEmpty()) }
+                .plus(sorted.filter { stableDsReleaseTag.matches(it.tagName.orEmpty()) })
         }
-        return ReleaseSelector.eligibleReleases(
-            releases.filter { dsReleaseTag.matches(it.tagName.orEmpty()) },
-            channel,
-        ).firstNotNullOfOrNull { release ->
+        return candidates.firstNotNullOfOrNull { release ->
             val asset = chooseBestApkAsset(release.assets, supportedAbis) ?: return@firstNotNullOfOrNull null
+            val code = versionCodePattern.find(release.body.orEmpty())?.groupValues?.get(1)?.toIntOrNull()
+                ?.takeIf { it > 0 } ?: error("Missing or invalid version code in DS release ${release.tagName}")
             val tag = release.tagName?.takeIf { VersionUtils.parse(it) != null }
                 ?: release.name.orEmpty()
             AppUpdate(
@@ -86,6 +100,7 @@ internal object AppUpdaterRepository {
                 assetName = asset.name,
                 assetUrl = asset.browserDownloadUrl,
                 assetSizeBytes = asset.size,
+                versionCode = code,
             )
         }
     }
