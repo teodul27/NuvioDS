@@ -4,14 +4,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaExternalRating
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
+import com.nuvio.app.features.mdblist.MdbListAuthScope
 import com.nuvio.app.features.mdblist.MdbListMetadataService
 import com.nuvio.app.features.mdblist.MdbListSettings
 import com.nuvio.app.features.mdblist.MdbListSettingsRepository
+import com.nuvio.app.features.tmdb.TmdbSettings
 import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -40,18 +43,70 @@ internal data class HomeHeroMeta(
     val ratings: List<MetaExternalRating> = emptyList(),
 )
 
+internal data class HomeHeroRatingFetchKey(
+    val enabled: Boolean,
+    val apiKey: String,
+    val accountScope: MdbListAuthScope?,
+    val useImdb: Boolean,
+    val useTmdb: Boolean,
+    val useTomatoes: Boolean,
+    val useMetacritic: Boolean,
+    val useTrakt: Boolean,
+    val useLetterboxd: Boolean,
+    val useAudience: Boolean,
+    val useMal: Boolean,
+)
+
+internal fun MdbListSettings.toHeroRatingFetchKey(): HomeHeroRatingFetchKey =
+    HomeHeroRatingFetchKey(
+        enabled = enabled,
+        apiKey = apiKey,
+        accountScope = accountScope,
+        useImdb = useImdb,
+        useTmdb = useTmdb,
+        useTomatoes = useTomatoes,
+        useMetacritic = useMetacritic,
+        useTrakt = useTrakt,
+        useLetterboxd = useLetterboxd,
+        useAudience = useAudience,
+        useMal = useMal,
+    )
+
 internal object HomeHeroMetaRepository {
     private val dispatcher = Dispatchers.Default.limitedParallelism(1)
     private val _metas = MutableStateFlow<Map<String, HomeHeroMeta>>(emptyMap())
     val metas: StateFlow<Map<String, HomeHeroMeta>> = _metas.asStateFlow()
 
-    suspend fun load(items: List<MetaPreview>, ratingSettings: MdbListSettings?) {
+    private var loadedDetailsByKey: Map<String, TmdbSettings?> = emptyMap()
+    private var loadedRatingsByKey: Map<String, HomeHeroRatingFetchKey> = emptyMap()
+
+    suspend fun load(
+        items: List<MetaPreview>,
+        ratingSettings: MdbListSettings?,
+        tmdbSettings: TmdbSettings? = null,
+    ) {
         val keys = items.mapTo(mutableSetOf(), MetaPreview::stableKey)
+        val ratingKey = ratingSettings?.toHeroRatingFetchKey()
         _metas.update { metas -> metas.filterKeys(keys::contains) }
         val permits = Semaphore(DETAILS_FETCH_CONCURRENCY)
         withContext(dispatcher) {
+            loadedDetailsByKey = loadedDetailsByKey.filterKeys(keys::contains)
+            loadedRatingsByKey = loadedRatingsByKey.filterKeys(keys::contains)
             items.forEach { item ->
-                launch { loadItem(item, ratingSettings, permits) }
+                val key = item.stableKey()
+                val needsDetails = key !in loadedDetailsByKey || loadedDetailsByKey[key] != tmdbSettings
+                val needsRatings = ratingKey != null && loadedRatingsByKey[key] != ratingKey
+                if (!needsDetails && !needsRatings) return@forEach
+                launch {
+                    loadItem(
+                        item = item,
+                        ratingSettings = ratingSettings.takeIf { needsRatings },
+                        ratingKey = ratingKey.takeIf { needsRatings },
+                        tmdbSettings = tmdbSettings,
+                        needsDetails = needsDetails,
+                        permits = permits,
+                    )
+                }
             }
         }
     }
@@ -59,19 +114,35 @@ internal object HomeHeroMetaRepository {
     private suspend fun loadItem(
         item: MetaPreview,
         ratingSettings: MdbListSettings?,
+        ratingKey: HomeHeroRatingFetchKey?,
+        tmdbSettings: TmdbSettings?,
+        needsDetails: Boolean,
         permits: Semaphore,
     ) {
         val key = item.stableKey()
         coroutineScope {
-            val details = async { permits.withPermit { fetchDetails(item) } }
-            launch {
-                val ratings = ratingSettings
-                    ?.let { settings -> fetchRatings(item, settings) { details.await() } }
-                    .orEmpty()
-                update(key) { meta -> meta.copy(ratings = ratings) }
+            val details = async {
+                if (needsDetails) {
+                    val fetched = permits.withPermit { fetchDetails(item) }
+                    if (fetched != null) {
+                        loadedDetailsByKey = loadedDetailsByKey + (key to tmdbSettings)
+                    }
+                    fetched
+                } else {
+                    _metas.value[key]?.details
+                }
             }
-            val resolved = details.await() ?: return@coroutineScope
-            update(key) { meta -> meta.copy(details = resolved) }
+            if (ratingSettings != null && ratingKey != null) {
+                launch {
+                    val ratings = fetchRatings(item, ratingSettings) { details.await() }
+                    loadedRatingsByKey = loadedRatingsByKey + (key to ratingKey)
+                    update(key) { meta -> meta.copy(ratings = ratings) }
+                }
+            }
+            if (needsDetails) {
+                val resolved = details.await() ?: return@coroutineScope
+                update(key) { meta -> meta.copy(details = resolved) }
+            }
         }
     }
 
@@ -137,10 +208,21 @@ internal fun HomeHeroMetaLoadEffect(items: List<MetaPreview>) {
         TmdbSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
     val showMdbListRatings = mdbListSettings.isActive && mdbListSettings.showOnHero
+    val itemKeys = remember(items) { items.map(MetaPreview::stableKey) }
+    val ratingFetchKey = remember(mdbListSettings, showMdbListRatings) {
+        if (showMdbListRatings) mdbListSettings.toHeroRatingFetchKey() else null
+    }
+    val currentItems by rememberUpdatedState(items)
+    val currentMdbListSettings by rememberUpdatedState(mdbListSettings)
 
-    LaunchedEffect(items, mdbListSettings, tmdbSettings) {
+    LaunchedEffect(itemKeys, ratingFetchKey, tmdbSettings) {
+        if (itemKeys.isEmpty()) return@LaunchedEffect
         delay(LOAD_DEBOUNCE_MS)
-        HomeHeroMetaRepository.load(items, mdbListSettings.takeIf { showMdbListRatings })
+        HomeHeroMetaRepository.load(
+            items = currentItems,
+            ratingSettings = currentMdbListSettings.takeIf { ratingFetchKey != null },
+            tmdbSettings = tmdbSettings,
+        )
     }
 }
 
@@ -170,4 +252,4 @@ internal fun rememberHomeHeroState(items: List<MetaPreview>): HomeHeroState {
 
 private const val DETAILS_FETCH_CONCURRENCY = 4
 private const val RATINGS_TIMEOUT_MS = 5_000L
-private const val LOAD_DEBOUNCE_MS = 400L
+private const val LOAD_DEBOUNCE_MS = 80L

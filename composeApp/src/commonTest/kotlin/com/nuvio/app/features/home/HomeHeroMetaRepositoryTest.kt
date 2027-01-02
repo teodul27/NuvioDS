@@ -2,8 +2,10 @@ package com.nuvio.app.features.home
 
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaExternalRating
+import com.nuvio.app.features.mdblist.MdbListSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 class HomeHeroMetaRepositoryTest {
 
@@ -73,5 +75,21 @@ class HomeHeroMetaRepositoryTest {
         assertEquals(ratings, merged.externalRatings)
         assertEquals("7.1", merged.imdbRating)
         assertEquals("52 min", merged.runtime)
+    }
+
+    @Test
+    fun `rating fetch key ignores display ordering changes`() {
+        val base = MdbListSettings(enabled = true, apiKey = "k1", showOnHero = true)
+        val reordered = base.copy(ratingOrder = listOf("tmdb", "imdb"))
+
+        assertEquals(base.toHeroRatingFetchKey(), reordered.toHeroRatingFetchKey())
+    }
+
+    @Test
+    fun `rating fetch key changes when fetch inputs change`() {
+        val base = MdbListSettings(enabled = true, apiKey = "k1", showOnHero = true)
+
+        assertNotEquals(base.toHeroRatingFetchKey(), base.copy(apiKey = "k2").toHeroRatingFetchKey())
+        assertNotEquals(base.toHeroRatingFetchKey(), base.copy(useImdb = false).toHeroRatingFetchKey())
     }
 }
